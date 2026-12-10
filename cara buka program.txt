@@ -1,7 +1,0 @@
-cara buka program
-
-buka cmd
-
-di d:/perpus-icon: npm run dev
-
-crome buka localhost:3000
