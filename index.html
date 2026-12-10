@@ -1,174 +1,331 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Perpustakaan ICON</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body class="bg-slate-100 min-h-screen">
+"use client";
+import { useState, useEffect } from "react";
 
-<div id="appHeader" class="hidden">
-  <header class="bg-blue-600 text-white p-4 flex justify-between items-center">
-    <div>
-      <h1 class="text-xl font-bold">📚 Perpustakaan ICON</h1>
-      <p class="text-xs opacity-80" id="userInfo"></p>
-    </div>
-    <div class="flex gap-2">
-      <button onclick="showTambah()" class="bg-white text-blue-600 px-3 py-1.5 rounded-lg font-bold text-sm">+ Tambah</button>
-      <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded-lg font-bold text-sm">Keluar</button>
-    </div>
-  </header>
-  <nav class="bg-white shadow flex justify-center gap-1 p-2">
-    <button onclick="showPage('katalog')" id="menu-katalog" class="px-4 py-2 rounded-lg font-bold bg-blue-600 text-white">📚 Katalog</button>
-    <button onclick="showPage('dashboard')" id="menu-dashboard" class="px-4 py-2 rounded-lg font-bold">📊 Dashboard</button>
-    <button onclick="showPage('pinjam')" id="menu-pinjam" class="px-4 py-2 rounded-lg font-bold">📖 Pinjam</button>
-  </nav>
-</div>
+type Buku = { id: number; judul: string; penulis: string; kategori: string; stok: number };
+type User = { nama: string; email: string; password: string; role: string };
+type Pinjam = { id: number; judul: string; nama: string; tgl_pinjam: string; tgl_kembali: string; status: string };
 
-<div id="authPage" class="max-w-md mx-auto mt-16 bg-white p-6 rounded-2xl shadow">
-  <h2 id="authTitle" class="text-2xl font-bold text-center">Perpustakaan</h2>
-  <p class="text-center text-slate-500 text-sm mb-4">Sistem Perpustakaan Digital</p>
-  <div id="namaBox" class="hidden mb-3">
-    <label class="text-sm font-bold">Nama Lengkap</label>
-    <input id="regNama" type="text" placeholder="Nama lengkap" class="w-full border rounded-lg px-3 py-2 mt-1">
-  </div>
-  <label class="text-sm font-bold">Email</label>
-  <input id="authEmail" type="email" placeholder="email@gmail.com" class="w-full border rounded-lg px-3 py-2 mt-1 mb-3">
-  <label class="text-sm font-bold">Password</label>
-  <input id="authPass" type="password" placeholder="Minimal 6 karakter" class="w-full border rounded-lg px-3 py-2 mt-1 mb-3">
-  <button id="authBtn" onclick="handleAuth()" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">Login</button>
-  <p class="text-center text-sm mt-4">
-    <span id="authQ">Belum punya akun? </span>
-    <a href="#" id="authLink" onclick="toggleMode();return false;" class="text-blue-600 font-bold">Daftar</a>
-  </p>
-  <p id="authMsg" class="text-center text-sm mt-2 text-red-500"></p>
-</div>
+const BUKU_AWAL: Buku[] = [
+  { id: 1, judul: "Dasar Jaringan Komputer", penulis: "Andi Wijaya", kategori: "Jaringan", stok: 5 },
+  { id: 2, judul: "Pemrograman Web Modern", penulis: "Budi Santoso", kategori: "Pemrograman", stok: 3 },
+  { id: 3, judul: "Manajemen Proyek IT", penulis: "Sari Dewi", kategori: "Manajemen", stok: 4 },
+  { id: 4, judul: "Leadership untuk Karyawan", penulis: "Zaky Nurmuhadi", kategori: "Manajemen", stok: 2 },
+  { id: 5, judul: "Malin Kundang", penulis: "Penulis Cerita", kategori: "Cerita", stok: 4 },
+];
 
-<div id="mainPage" class="hidden max-w-6xl mx-auto p-4">
-  <div class="grid grid-cols-3 gap-3 mb-4">
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statTotal">0</p><p class="text-xs text-slate-500">Total Buku</p></div>
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statStok">0</p><p class="text-xs text-slate-500">Stok Tersedia</p></div>
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statPinjam">0</p><p class="text-xs text-slate-500">Dipinjam</p></div>
-  </div>
-  <input id="searchInput" oninput="loadBooks()" placeholder="🔍 Cari judul / penulis..." class="w-full border rounded-lg px-4 py-2.5 mb-4">
-  <div id="page-katalog"><div id="bookList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div></div>
-  <div id="page-dashboard" class="hidden bg-white p-5 rounded-xl shadow">
-    <h3 class="font-bold text-lg mb-2">📊 Dashboard</h3>
-    <p class="text-sm">Total: <b id="dashTotal">0</b> | Stok: <b id="dashStok">0</b> | Dipinjam: <b id="dashPinjam">0</b></p>
-  </div>
-  <div id="page-pinjam" class="hidden bg-white p-5 rounded-xl shadow">
-    <h3 class="font-bold text-lg mb-2">📖 Daftar Pinjaman</h3>
-    <div id="loanList" class="space-y-2 text-sm"></div>
-  </div>
-</div>
+export default function Home() {
+  const [page, setPage] = useState<"login" | "register" | "dashboard" | "forgot">("login");
+  const [view, setView] = useState<"katalog" | "dashboard" | "tambah">("katalog");
+  const [user, setUser] = useState<User | null>(null);
+  const [buku, setBuku] = useState<Buku[]>(BUKU_AWAL);
+  const [pinjaman, setPinjaman] = useState<Pinjam[]>([]);
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState({ nama: "", email: "", password: "", role: "karyawan", kodeAdmin: "" });
+  const [bukuBaru, setBukuBaru] = useState({ judul: "", penulis: "", kategori: "", stok: 1 });
+  const [pesan, setPesan] = useState("");
+  const [totalAnggota, setTotalAnggota] = useState(1);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editData, setEditData] = useState({ judul: "", penulis: "", kategori: "", stok: 1 });
+  const [forgot, setForgot] = useState({ email: "", passwordBaru: "" });
+  const [showKode, setShowKode] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [showPassBaru, setShowPassBaru] = useState(false);
 
-<div id="modalTambah" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
-  <div class="bg-white p-5 rounded-xl w-full max-w-md">
-    <h3 class="font-bold text-lg mb-3">+ Tambah Buku</h3>
-    <input id="newTitle" placeholder="Judul" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newAuthor" placeholder="Penulis" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newCat" placeholder="Kategori" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newStock" type="number" value="1" class="w-full border rounded-lg px-3 py-2 mb-3">
-    <button onclick="tambahBuku()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-bold">Simpan</button>
-    <button onclick="document.getElementById('modalTambah').classList.add('hidden')" class="w-full mt-2 py-2 text-slate-500">Batal</button>
-  </div>
-</div>
+  useEffect(() => {
+    const b = localStorage.getItem("buku-icon");
+    const p = localStorage.getItem("pinjam-icon");
+    const u = localStorage.getItem("user-icon");
+    const us = JSON.parse(localStorage.getItem("users-icon") || "[]");
+    setTotalAnggota(us.length + 1);
+    if (b) setBuku(JSON.parse(b));
+    if (p) setPinjaman(JSON.parse(p));
+    if (u) { setUser(JSON.parse(u)); setPage("dashboard"); }
+  }, []);
 
-<script>
-const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-const SUPABASE_KEY = "YOUR-ANON-KEY";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let mode = "login";
-let currentUser = null;
-let allBooks = [];
-function toggleMode(){ mode = mode==="login" ? "register" : "login"; updateAuthUI(); }
-function updateAuthUI(){
-  document.getElementById("authTitle").textContent = mode==="login" ? "Perpustakaan" : "Daftar Akun";
-  document.getElementById("authBtn").textContent = mode==="login" ? "Login" : "Daftar";
-  document.getElementById("authQ").textContent = mode==="login" ? "Belum punya akun? " : "Sudah punya akun? ";
-  document.getElementById("authLink").textContent = mode==="login" ? "Daftar" : "Login";
-  document.getElementById("namaBox").classList.toggle("hidden", mode==="login");
-  document.getElementById("authMsg").textContent = "";
-}
-async function handleAuth(){
-  const email = document.getElementById("authEmail").value.trim();
-  const pass = document.getElementById("authPass").value;
-  const msg = document.getElementById("authMsg");
-  if(!email || !pass){ msg.textContent = "Email & password wajib diisi!"; return; }
-  msg.textContent = "Memproses...";
-  try{
-    if(mode==="login"){
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
-      if(error) throw error;
-      currentUser = data.user; showMain();
-    } else {
-      const { error } = await supabaseClient.auth.signUp({ email, password: pass });
-      if(error) throw error;
-      msg.style.color = "green"; msg.textContent = "Berhasil daftar! Silakan login.";
-      mode = "login"; updateAuthUI();
+  const simpanBuku = (data: Buku[]) => { setBuku(data); localStorage.setItem("buku-icon", JSON.stringify(data)); };
+  const simpanPinjam = (data: Pinjam[]) => { setPinjaman(data); localStorage.setItem("pinjam-icon", JSON.stringify(data)); };
+  const getAdminPass = () => localStorage.getItem("admin-pass-icon") || "admin123";
+
+  const handleLogin = (e: any) => {
+    e.preventDefault();
+    if (form.email === "admin@icon.co.id" && form.password === getAdminPass()) {
+      const admin = { nama: "Admin", email: form.email, password: form.password, role: "admin" };
+      setUser(admin); localStorage.setItem("user-icon", JSON.stringify(admin)); setPage("dashboard"); return;
     }
-  } catch(e){ msg.style.color = "red"; msg.textContent = e.message; }
+    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
+    const ketemu = users.find((u: User) => u.email === form.email && u.password === form.password);
+    if (ketemu) { setUser(ketemu); localStorage.setItem("user-icon", JSON.stringify(ketemu)); setPage("dashboard"); }
+    else setPesan("Email / Password salah!");
+  };
+
+  const handleRegister = (e: any) => {
+    e.preventDefault();
+    if (form.role === "admin" && form.kodeAdmin !== "ICON2026") { setPesan("Kode Admin salah! Hubungi Admin utama."); return; }
+    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
+    if (users.find((u: User) => u.email === form.email)) { setPesan("Email sudah terdaftar!"); return; }
+    const baru = { nama: form.nama, email: form.email, password: form.password, role: form.role };
+    const next = [...users, baru];
+    localStorage.setItem("users-icon", JSON.stringify(next)); setTotalAnggota(next.length + 1);
+    setPesan(form.role === "admin" ? "Berhasil daftar sebagai Admin! Silakan login." : "Berhasil daftar sebagai Karyawan! Silakan login."); setPage("login");
+  };
+
+  const handleForgot = (e: any) => {
+    e.preventDefault();
+    if (forgot.email.toLowerCase() === "admin@icon.co.id") {
+      localStorage.setItem("admin-pass-icon", forgot.passwordBaru);
+      setPesan("Password Admin berhasil diganti! Silakan login."); setPage("login"); setForgot({ email: "", passwordBaru: "" }); return;
+    }
+    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
+    const idx = users.findIndex((u: User) => u.email === forgot.email);
+    if (idx === -1) { setPesan("Email tidak ditemukan! Daftar dulu."); return; }
+    users[idx].password = forgot.passwordBaru;
+    localStorage.setItem("users-icon", JSON.stringify(users));
+    setPesan("Password berhasil diganti! Silakan login."); setPage("login"); setForgot({ email: "", passwordBaru: "" });
+  };
+
+  const pinjam = (b: Buku) => {
+    if (user?.role === "admin") return;
+    if (b.stok <= 0) return;
+    simpanBuku(buku.map(x => x.id === b.id ? { ...x, stok: x.stok - 1 } : x));
+    const tgl = new Date(); const kembali = new Date(); kembali.setDate(tgl.getDate() + 7);
+    simpanPinjam([...pinjaman, { id: Date.now(), judul: b.judul, nama: user?.nama || "", tgl_pinjam: tgl.toISOString().slice(0, 10), tgl_kembali: kembali.toISOString().slice(0, 10), status: "dipinjam" }]);
+    alert("Berhasil pinjam " + b.judul);
+  };
+
+  const kembalikan = (id: number, judul: string) => {
+    if (user?.role === "admin") return;
+    simpanPinjam(pinjaman.map(p => p.id === id ? { ...p, status: "dikembalikan" } : p));
+    simpanBuku(buku.map(b => b.judul === judul ? { ...b, stok: b.stok + 1 } : b));
+  };
+
+  const tambahBuku = (e: any) => {
+    e.preventDefault();
+    simpanBuku([...buku, { ...bukuBaru, id: Date.now() }]);
+    setBukuBaru({ judul: "", penulis: "", kategori: "", stok: 1 });
+    alert("Buku ditambah!"); setView("katalog");
+  };
+
+  const mulaiEdit = (b: Buku) => { setEditId(b.id); setEditData({ judul: b.judul, penulis: b.penulis, kategori: b.kategori, stok: b.stok }); };
+  const simpanEdit = () => {
+    if (!editId) return;
+    simpanBuku(buku.map(b => b.id === editId ? { ...b, ...editData } : b));
+    setEditId(null); alert("Buku berhasil diedit!");
+  };
+  const tambahStok = (id: number) => { simpanBuku(buku.map(b => b.id === id ? { ...b, stok: b.stok + 1 } : b)); };
+  const kurangiStok = (id: number) => { simpanBuku(buku.map(b => b.id === id && b.stok > 0 ? { ...b, stok: b.stok - 1 } : b)); };
+  const hapusBuku = (id: number) => { if (confirm("Hapus buku ini?")) simpanBuku(buku.filter(b => b.id !== id)); };
+
+  const logout = () => { localStorage.removeItem("user-icon"); setUser(null); setForm({ nama: "", email: "", password: "", role:"karyawan", kodeAdmin: ""}); setPesan(""); setPage("login"); };
+  const bukuFilter = buku.filter(b => (b.judul + " " + b.penulis + " " + b.kategori).toLowerCase().includes(search.toLowerCase()));
+  const sedangDipinjam = pinjaman.filter(p => p.status === "dipinjam").length;
+
+  const hitungDenda = (p: Pinjam) => {
+    if (p.status === "dikembalikan") return 0;
+    const hariIni = new Date(); const kembali = new Date(p.tgl_kembali);
+    const telat = Math.floor((hariIni.getTime() - kembali.getTime()) / (1000 * 60 * 60 * 24));
+    return telat > 0 ? telat * 2000 : 0;
+  };
+
+  if (page === "dashboard" && user) {
+    return (
+      <div className="min-h-screen bg-white">
+        <div className="bg-blue-700 text-white px-5 py-4 flex justify-between items-center">
+          <div className="flex gap-2 items-center">
+            <button type="button" onClick={() => setView("katalog")} className={view === "katalog" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>Katalog</button>
+            <button type="button" onClick={() => setView("dashboard")} className={view === "dashboard" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>Dashboard</button>
+            {user.role === "admin" && <button type="button" onClick={() => setView("tambah")} className={view === "tambah" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>+ Tambah Buku</button>}
+          </div>
+          <p className="text-sm opacity-90">{user.nama} ({user.role})</p>
+        </div>
+        <div className="max-w-6xl mx-auto p-4">
+          {view === "tambah" && user.role === "admin" ? (
+            <div className="max-w-lg mx-auto bg-white border p-6 rounded-xl shadow mt-4">
+              <h2 className="text-xl font-bold mb-1">Form Tambah Buku Baru</h2>
+              <p className="text-sm text-gray-500 mb-4">Isi Judul, Penulis, Kategori dan Stok buku baru.</p>
+              <form onSubmit={tambahBuku} className="space-y-3">
+                <div><label className="text-sm font-medium">Judul Buku</label><input required placeholder="Contoh: Dasar Jaringan Komputer" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.judul} onChange={e => setBukuBaru({ ...bukuBaru, judul: e.target.value })} /></div>
+                <div><label className="text-sm font-medium">Penulis</label><input required placeholder="Contoh: Andi Wijaya" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.penulis} onChange={e => setBukuBaru({ ...bukuBaru, penulis: e.target.value })} /></div>
+                <div><label className="text-sm font-medium">Kategori</label><input required placeholder="Contoh: Jaringan / Pemrograman / Manajemen" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.kategori} onChange={e => setBukuBaru({ ...bukuBaru, kategori: e.target.value })} /></div>
+                <div><label className="text-sm font-medium">Stok</label><input type="number" min={1} className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.stok} onChange={e => setBukuBaru({ ...bukuBaru, stok: Number(e.target.value) })} /></div>
+                <button className="w-full bg-green-600 text-white py-3 rounded-lg font-bold transition hover:bg-green-700 active:scale-95 cursor-pointer">Simpan Buku</button>
+                <button type="button" onClick={() => setView("katalog")} className="w-full bg-gray-200 py-3 rounded-lg font-bold transition hover:bg-gray-300 active:scale-95 cursor-pointer">Batal / Kembali ke Daftar Buku</button>
+              </form>
+            </div>
+          ) : view === "dashboard" ? (
+            <>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="bg-blue-700 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{buku.length}</p><p className="text-sm">Total Buku</p></div>
+                <div className="bg-yellow-500 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{sedangDipinjam}</p><p className="text-sm">Sedang Dipinjam</p></div>
+                <div className="bg-green-700 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{totalAnggota}</p><p className="text-sm">Total Anggota</p></div>
+              </div>
+              <h2 className="font-bold text-xl mt-6 mb-3">Riwayat Peminjaman</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead><tr className="border-b"><th className="py-2">Peminjam</th><th>Buku</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Denda</th><th>Aksi</th></tr></thead>
+                  <tbody>
+                    {pinjaman.length === 0 && <tr><td colSpan={7} className="py-4 text-gray-500">Belum ada peminjaman</td></tr>}
+                    {pinjaman.map(p => (
+                      <tr key={p.id} className="border-b">
+                        <td className="py-3 pr-2">{p.nama}</td>
+                        <td className="pr-2">{p.judul}</td>
+                        <td className="pr-2">{p.tgl_pinjam}</td>
+                        <td className="pr-2">{p.tgl_kembali}</td>
+                        <td className="pr-2">{p.status === "dipinjam" ? <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded">dipinjam</span> : <span className="bg-green-700 text-white text-xs px-2 py-1 rounded">dikembalikan</span>}</td>
+                        <td className="pr-2">Rp {hitungDenda(p).toLocaleString("id-ID")}</td>
+                        <td>{p.status === "dipinjam" && user.role !== "admin" && p.nama === user.nama ? <button onClick={() => kembalikan(p.id, p.judul)} className="bg-green-700 text-white text-xs px-2 py-1 rounded transition hover:bg-green-800 active:scale-95 cursor-pointer">Kembalikan</button> : <span className="text-gray-400 text-xs">-</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="bg-blue-700 text-white p-5 rounded-xl flex justify-between items-center">
+                <div><h1 className="text-xl font-bold">Perpustakaan PT. Icon Comnet Indonesia</h1><p className="text-sm opacity-80">Halo, {user.nama} ({user.role})</p></div>
+                <div className="flex gap-2">
+                  {user.role === "admin" && <button onClick={() => setView("tambah")} className="bg-green-600 px-4 py-2 rounded-lg transition hover:bg-green-700 active:scale-95 cursor-pointer">+ Tambah Buku</button>}
+                  <button onClick={logout} className="bg-red-500 px-4 py-2 rounded-lg transition hover:bg-red-600 active:scale-95 cursor-pointer">Logout</button>
+                </div>
+              </div>
+              <h2 className="font-bold text-xl mt-6 mb-2">Daftar Buku</h2>
+              <label className="text-sm font-medium">Pencarian Buku</label>
+              <input placeholder="Cari Judul / Penulis / Kategori..." className="w-full border p-3 rounded-xl mt-1 mb-1" value={search} onChange={e => setSearch(e.target.value)} />
+              <p className="text-sm text-gray-500 mb-4">Ditemukan {bukuFilter.length} buku</p>
+              <div className="grid md:grid-cols-3 gap-4">
+                {bukuFilter.length === 0 && <p className="text-gray-500">Buku tidak ditemukan</p>}
+                {bukuFilter.map(b => (
+                  <div key={b.id} className="bg-white p-4 rounded-xl shadow border">
+                    {editId === b.id && user.role === "admin" ? (
+                      <div className="space-y-2">
+                        <div><label className="text-sm">Judul Buku</label><input className="w-full border p-2 rounded" value={editData.judul} onChange={e => setEditData({ ...editData, judul: e.target.value })} /></div>
+                        <div><label className="text-sm">Penulis</label><input className="w-full border p-2 rounded" value={editData.penulis} onChange={e => setEditData({ ...editData, penulis: e.target.value })} /></div>
+                        <div><label className="text-sm">Kategori</label><input className="w-full border p-2 rounded" value={editData.kategori} onChange={e => setEditData({ ...editData, kategori: e.target.value })} /></div>
+                        <div><label className="text-sm">Stok</label><input type="number" className="w-full border p-2 rounded" value={editData.stok} onChange={e => setEditData({ ...editData, stok: Number(e.target.value) })} /></div>
+                        <div className="flex gap-2">
+                          <button onClick={simpanEdit} className="flex-1 bg-green-600 text-white py-2 rounded transition hover:bg-green-700 active:scale-95 cursor-pointer">Simpan</button>
+                          <button onClick={() => setEditId(null)} className="flex-1 bg-gray-300 py-2 rounded transition hover:bg-gray-400 active:scale-95 cursor-pointer">Batal</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-xs text-gray-400">Judul Buku</p><h3 className="font-bold">{b.judul}</h3>
+                        <p className="text-xs text-gray-400 mt-2">Penulis</p><p className="text-sm">{b.penulis}</p>
+                        <p className="text-xs text-gray-400 mt-2">Kategori</p><p className="text-sm">{b.kategori}</p>
+                        <div className="flex items-center gap-2 mt-3">
+                          <p>Stok: <b>{b.stok}</b></p>
+                          {user.role === "admin" && (
+                            <>
+                              <button onClick={() => kurangiStok(b.id)} className="bg-gray-200 w-7 h-7 rounded font-bold transition hover:bg-gray-300 active:scale-90 cursor-pointer">-</button>
+                              <button onClick={() => tambahStok(b.id)} className="bg-green-100 w-7 h-7 rounded font-bold transition hover:bg-green-200 active:scale-90 cursor-pointer">+</button>
+                            </>
+                          )}
+                        </div>
+                        {user.role !== "admin" && <button onClick={() => pinjam(b)} disabled={b.stok <= 0} className="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg disabled:bg-gray-300 transition hover:bg-blue-700 active:scale-95 cursor-pointer">Pinjam</button>}
+                        {user.role === "admin" && (
+                          <div className="flex gap-2 mt-3">
+                            <button onClick={() => mulaiEdit(b)} className="flex-1 bg-yellow-500 text-white py-2 rounded transition hover:bg-yellow-600 active:scale-95 cursor-pointer">Edit</button>
+                            <button onClick={() => hapusBuku(b.id)} className="flex-1 bg-red-500 text-white py-2 rounded transition hover:bg-red-600 active:scale-95 cursor-pointer">Hapus</button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <h2 className="font-bold text-lg mt-8 mb-2">Daftar Peminjaman</h2>
+              <div className="bg-white rounded-xl overflow-hidden border">
+                {pinjaman.length === 0 && <p className="p-4 text-gray-500">Belum ada peminjaman</p>}
+                {pinjaman.map(p => (
+                  <div key={p.id} className="flex justify-between items-center p-4 border-b">
+                    <div><b>{p.judul}</b><p className="text-sm text-gray-500">{p.nama} | {p.tgl_pinjam} s/d {p.tgl_kembali} | {p.status}</p></div>
+                    {p.status === "dipinjam" && user.role !== "admin" && p.nama === user.nama && <button onClick={() => kembalikan(p.id, p.judul)} className="bg-orange-500 text-white px-3 py-1 rounded transition hover:bg-orange-600 active:scale-95 cursor-pointer">Kembalikan</button>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (page === "forgot") {
+    return (
+      <div className="min-h-screen bg-blue-700 flex items-center justify-center p-4">
+        <div className="bg-white w-full max-w-md p-8 rounded-2xl shadow-xl">
+          <h1 className="text-2xl font-bold text-center text-blue-700">Lupa Password</h1>
+          <p className="text-center text-gray-500 mb-6">PT. Icon Comnet Indonesia</p>
+          {pesan && <p className="bg-yellow-100 p-2 rounded mb-3 text-sm text-center">{pesan}</p>}
+          <form onSubmit={handleForgot} className="space-y-3" autoComplete="off">
+            <div><label className="text-sm font-medium">Email</label><input required autoComplete="off" type="email" placeholder="Masukkan email yang terdaftar" className="w-full border p-3 rounded-lg mt-1" value={forgot.email} onChange={e => setForgot({ ...forgot, email: e.target.value })} /></div>
+            <div>
+              <label className="text-sm font-medium">Password Baru</label>
+              <div className="relative">
+                <input required autoComplete="new-password" type={showPassBaru ? "text" : "password"} placeholder="Masukkan password baru" className="w-full border p-3 rounded-lg mt-1 pr-12" value={forgot.passwordBaru} onChange={e => setForgot({ ...forgot, passwordBaru: e.target.value })} />
+                <button type="button" onClick={() => setShowPassBaru(!showPassBaru)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showPassBaru ? "🙈" : "👁️"}</button>
+              </div>
+            </div>
+            <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-800 hover:scale-[1.02] active:scale-95 transition cursor-pointer">Ganti Password</button>
+          </form>
+          <button type="button" onClick={() => { setPage("login"); setPesan(""); }} className="w-full text-center text-sm text-blue-600 mt-4 underline font-bold hover:text-blue-800 active:scale-95 cursor-pointer">Kembali ke Login</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-blue-700 flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-md p-8 rounded-2xl shadow-xl">
+        <h1 className="text-2xl font-bold text-center text-blue-700">{page === "login" ? "Perpustakaan" : "Daftar Akun"}</h1>
+        <p className="text-center text-gray-500 mb-6">PT. Icon Comnet Indonesia</p>
+        {pesan && <p className="bg-yellow-100 p-2 rounded mb-3 text-sm text-center">{pesan}</p>}
+        <form onSubmit={page === "login" ? handleLogin : handleRegister} className="space-y-3" autoComplete="off">
+          {page === "register" && (
+            <div>
+              <label className="text-sm font-medium">Nama Lengkap</label>
+              <input required autoComplete="off" placeholder="Masukkan nama lengkap" className="w-full border p-3 rounded-lg mt-1" value={form.nama} onChange={e => setForm({ ...form, nama: e.target.value })} />
+            </div>
+          )}
+          {page === "register" && (
+            <div>
+              <label className="text-sm font-medium">Daftar Sebagai</label>
+              <select className="w-full border p-3 rounded-lg mt-1" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
+                <option value="karyawan">Karyawan</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+          )}
+          {page === "register" && form.role === "admin" && (
+            <div>
+              <label className="text-sm font-medium">Kode Admin</label>
+              <div className="relative">
+                <input required autoComplete="off" type={showKode ? "text" : "password"} placeholder="Masukkan kode admin" className="w-full border p-3 rounded-lg mt-1 pr-12" value={form.kodeAdmin} onChange={e => setForm({ ...form, kodeAdmin: e.target.value })} />
+                <button type="button" onClick={() => setShowKode(!showKode)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showKode ? "🙈" : "👁️"}</button>
+              </div>
+            </div>
+          )}
+          <div>
+            <label className="text-sm font-medium">Email</label>
+            <input required autoComplete="off" type="email" placeholder="Masukkan email" className="w-full border p-3 rounded-lg mt-1" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Password</label>
+            <div className="relative">
+              <input required autoComplete="new-password" type={showPass ? "text" : "password"} placeholder="Masukkan password" className="w-full border p-3 rounded-lg mt-1 pr-12" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+              <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showPass ? "🙈" : "👁️"}</button>
+            </div>
+          </div>
+          <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-800 hover:scale-[1.02] active:scale-95 transition cursor-pointer">{page === "login" ? "Login" : form.role === "admin" ? "Daftar sebagai Admin" : "Daftar sebagai Karyawan"}</button>
+        </form>
+        {page === "login" && <button type="button" onClick={() => { setPage("forgot"); setPesan(""); }} className="w-full text-center text-sm text-blue-600 mt-3 underline font-bold hover:text-blue-800 active:scale-95 cursor-pointer">Lupa Password?</button>}
+        <p className="w-full text-center text-sm mt-2 text-gray-700">
+          {page === "login" ? "Belum punya akun? " : "Sudah punya akun? "}
+          <button type="button" onClick={() => { setPage(page === "login" ? "register" : "login"); setPesan(""); }} className="text-blue-600 font-bold underline hover:text-blue-800 active:scale-95 cursor-pointer">
+            {page === "login" ? "Daftar" : "Login"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
 }
-function showMain(){
-  document.getElementById("authPage").classList.add("hidden");
-  document.getElementById("appHeader").classList.remove("hidden");
-  document.getElementById("mainPage").classList.remove("hidden");
-  document.getElementById("userInfo").textContent = currentUser ? currentUser.email : "";
-  loadBooks(); loadLoans();
-}
-async function logout(){ await supabaseClient.auth.signOut(); location.reload(); }
-function showPage(page){
-  ["katalog","dashboard","pinjam"].forEach(p => {
-    document.getElementById("page-"+p).classList.toggle("hidden", p!==page);
-    document.getElementById("menu-"+p).className = "px-4 py-2 rounded-lg font-bold " + (p===page ? "bg-blue-600 text-white" : "");
-  });
-}
-async function loadBooks(){
-  const q = document.getElementById("searchInput").value.toLowerCase();
-  const { data } = await supabaseClient.from("books").select("*").order("id");
-  allBooks = data || [];
-  const filtered = allBooks.filter(b => (b.title||"").toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q));
-  const stok = allBooks.reduce((s,b)=> s + (b.stock||0), 0);
-  const pinjam = allBooks.reduce((s,b)=> s + (b.borrowed||0), 0);
-  document.getElementById("statTotal").textContent = allBooks.length;
-  document.getElementById("statStok").textContent = stok;
-  document.getElementById("statPinjam").textContent = pinjam;
-  document.getElementById("dashTotal").textContent = allBooks.length;
-  document.getElementById("dashStok").textContent = stok;
-  document.getElementById("dashPinjam").textContent = pinjam;
-  document.getElementById("bookList").innerHTML = filtered.length ? filtered.map(b => `
-    <div class="bg-white p-4 rounded-xl shadow">
-      <h3 class="font-bold">${b.title}</h3>
-      <p class="text-sm text-slate-500">${b.author} • ${b.category||""}</p>
-      <p class="text-sm mt-2">Stok: <b>${b.stock||0}</b> | Dipinjam: <b>${b.borrowed||0}</b></p>
-      <button onclick="pinjamBuku(${b.id})" class="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg font-bold">Pinjam</button>
-    </div>`).join("") : `<p class="col-span-3 text-center text-slate-500 py-10">Belum ada buku. Klik + Tambah.</p>`;
-}
-async function pinjamBuku(id){
-  const buku = allBooks.find(b=>b.id===id);
-  if(!buku || (buku.stock||0)<=0){ alert("Stok habis!"); return; }
-  await supabaseClient.from("books").update({ stock: buku.stock-1, borrowed: (buku.borrowed||0)+1 }).eq("id", id);
-  await supabaseClient.from("loans").insert([{ book_id: id, user_email: currentUser?.email, status: "dipinjam" }]);
-  loadBooks(); loadLoans();
-}
-async function loadLoans(){
-  const { data } = await supabaseClient.from("loans").select("*").order("id", {ascending:false});
-  document.getElementById("loanList").innerHTML = (data||[]).length ? data.map(l => `<div class="border rounded-lg p-3">Buku ID: ${l.book_id} • ${l.user_email||""} • ${l.status}</div>`).join("") : "Belum ada pinjaman.";
-}
-function showTambah(){ document.getElementById("modalTambah").classList.remove("hidden"); }
-async function tambahBuku(){
-  const title = document.getElementById("newTitle").value.trim();
-  const author = document.getElementById("newAuthor").value.trim();
-  const category = document.getElementById("newCat").value.trim();
-  const stock = parseInt(document.getElementById("newStock").value) || 1;
-  if(!title){ alert("Judul wajib diisi"); return; }
-  await supabaseClient.from("books").insert([{ title, author, category, stock, borrowed: 0 }]);
-  document.getElementById("modalTambah").classList.add("hidden");
-  loadBooks();
-}
-updateAuthUI();
-</script>
-</body>
-</html>
