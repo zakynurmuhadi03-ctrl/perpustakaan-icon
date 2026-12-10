@@ -99,11 +99,7 @@ function updateAuthUI(){
   document.getElementById("authTitle").textContent = mode==="login"?"Perpustakaan":"Daftar Akun";
   document.getElementById("authBtn").textContent = mode==="login"?"Login":"Daftar";
   document.getElementById("authQ").textContent = mode==="login"?"Belum punya akun? ":"Sudah punya akun? ";
-  document.getElementById("authLink").textContent = mode==="login"?"Daftar:"Login";
-  
   document.getElementById("namaBox").classList.toggle("hidden", mode==="login");
-  document.getElementById("auththLink").textContent = mode==="login"?"Daftrar":"Login";
-  
   document.getElementById("roleBox").classList.toggle("hidden", mode==="login");
   document.getElementById("forgotBtn").classList.toggle("hidden", mode!=="login");
   if(mode==="login") document.getElementById("kodeBox").classList.add("hidden");
