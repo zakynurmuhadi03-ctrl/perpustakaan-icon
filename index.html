@@ -2,233 +2,175 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Perpustakaan ICON</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perpustakaan PT. Icon Comnet Indonesia</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif} body{margin:0;background:#1d4ed8}
+.hidden{display:none!important} .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#fff;width:100%;max-width:420px;padding:28px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+h1{text-align:center;color:#1d4ed8;margin:0} .sub{text-align:center;color:#666;margin:6px 0 20px}
+label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #ccc;padding:12px;border-radius:10px;margin:4px 0 12px}
+.btn{width:100%;background:#2563eb;color:#fff;border:0;padding:13px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn:hover{background:#1e40af} .btn-green{background:#16a34a} .btn-gray{background:#e5e7eb;color:#111}
+.msg{background:#fef9c3;padding:8px;border-radius:8px;font-size:13px;text-align:center;margin-bottom:12px}
+.link{width:100%;text-align:center;background:none;border:0;color:#2563eb;text-decoration:underline;font-weight:700;cursor:pointer;margin-top:10px}
+.row{position:relative} .eye{position:absolute;right:10px;top:14px;border:0;background:none;font-size:20px;cursor:pointer}
+.top{background:#1d4ed8;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top button{border:0;padding:8px 14px;border-radius:8px;cursor:pointer} .top .active{background:#fff;color:#1d4ed8;font-weight:700}
+.main{max-width:1000px;margin:auto;padding:16px;background:#fff;min-height:calc(100vh - 52px)}
+.banner{background:#1d4ed8;color:#fff;padding:20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0} .grid3 div{color:#fff;padding:20px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.buku{border:1px solid #ddd;padding:14px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.small{font-size:12px;color:#888} table{width:100%;border-collapse:collapse;font-size:14px} th,td{border-bottom:1px solid #eee;padding:10px 4px;text-align:left}
+.badge{color:#fff;font-size:11px;padding:3px 8px;border-radius:20px} .yellow{background:#eab308} .green{background:#15803d}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+</style>
 </head>
-<body class="bg-slate-100 min-h-screen">
-
-<!-- HEADER + MENU, DISEMBUNYIKAN DULU SEBELUM LOGIN -->
-<div id="appHeader" class="hidden">
-  <header class="bg-blue-600 text-white p-4 flex justify-between items-center sticky top-0 z-10">
-    <div>
-      <h1 class="text-xl font-bold">📚 Perpustakaan ICON</h1>
-      <p class="text-xs opacity-80" id="userInfo">Silakan login</p>
-    </div>
-    <div class="flex gap-2">
-      <button id="tambahBtn" onclick="showTambah()" class="bg-white text-blue-600 px-3 py-1.5 rounded-lg font-bold text-sm">+ Tambah</button>
-      <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded-lg font-bold text-sm">Keluar</button>
-    </div>
-  </header>
-
-  <nav class="bg-white shadow flex justify-center gap-1 p-2 sticky top-[68px] z-10">
-    <button onclick="showPage('katalog')" id="menu-katalog" class="px-4 py-2 rounded-lg font-bold bg-blue-600 text-white">📚 Katalog</button>
-    <button onclick="showPage('dashboard')" id="menu-dashboard" class="px-4 py-2 rounded-lg font-bold">📊 Dashboard</button>
-    <button onclick="showPage('pinjam')" id="menu-pinjam" class="px-4 py-2 rounded-lg font-bold">📖 Pinjam</button>
-  </nav>
+<body>
+<div id="auth" class="wrap"><div class="card">
+<h1 id="authTitle">Perpustakaan</h1><p class="sub">PT. Icon Comnet Indonesia</p>
+<div id="pesan" class="msg hidden"></div>
+<form onsubmit="return submitAuth(event)">
+<div id="namaBox" class="hidden"><label>Nama Lengkap</label><input id="nama" placeholder="Masukkan nama lengkap"></div>
+<div id="roleBox" class="hidden"><label>Daftar Sebagai</label><select id="role" onchange="toggleKode()"><option value="karyawan">Karyawan</option><option value="admin">Admin</option></select></div>
+<div id="kodeBox" class="hidden"><label>Kode Admin</label><div class="row"><input id="kodeAdmin" type="password" placeholder="Masukkan kode admin"><button type="button" class="eye" onclick="toggle('kodeAdmin',this)">👁️</button></div></div>
+<label>Email</label><input id="email" type="email" required placeholder="Masukkan email">
+<label>Password</label><div class="row"><input id="password" type="password" required placeholder="Masukkan password"><button type="button" class="eye" onclick="toggle('password',this)">👁️</button></div>
+<button class="btn" id="authBtn">Login</button>
+</form>
+<button class="link" id="forgotBtn" onclick="showForgot()">Lupa Password?</button>
+<p style="text-align:center;font-size:14px"><span id="authQ">Belum punya akun? </span><button class="link" style="display:inline;width:auto" onclick="switchAuth()">Daftar</button></p>
+</div></div>
+<div id="forgotPage" class="wrap hidden"><div class="card">
+<h1>Lupa Password</h1><p class="sub">PT. Icon Comnet Indonesia</p>
+<div id="pesan2" class="msg hidden"></div>
+<form onsubmit="return doForgot(event)">
+<label>Email</label><input id="fEmail" type="email" required placeholder="Masukkan email yang terdaftar">
+<label>Password Baru</label><div class="row"><input id="fPass" type="password" required placeholder="Masukkan password baru"><button type="button" class="eye" onclick="toggle('fPass',this)">👁️</button></div>
+<button class="btn">Ganti Password</button>
+</form><button class="link" onclick="backLogin()">Kembali ke Login</button>
+</div></div>
+<div id="app" class="hidden">
+<div class="top"><div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="btnKatalog" onclick="setView('katalog')">Katalog</button>
+<button id="btnDash" onclick="setView('dashboard')">Dashboard</button>
+<button id="btnTambah" onclick="setView('tambah')" class="hidden">+ Tambah Buku</button>
+</div><span id="userInfo"></span></div>
+<div class="main">
+<div id="viewTambah" class="hidden"><div style="max-width:520px;margin:auto;border:1px solid #ddd;padding:20px;border-radius:14px">
+<h2>Form Tambah Buku Baru</h2><p style="color:#666;font-size:14px">Isi Judul, Penulis, Kategori dan Stok buku baru.</p>
+<form onsubmit="return doTambah(event)">
+<label>Judul Buku</label><input id="bJudul" required placeholder="Contoh: Dasar Jaringan Komputer">
+<label>Penulis</label><input id="bPenulis" required placeholder="Contoh: Andi Wijaya">
+<label>Kategori</label><input id="bKategori" required placeholder="Contoh: Jaringan / Pemrograman / Manajemen">
+<label>Stok</label><input id="bStok" type="number" min="1" value="1">
+<button class="btn btn-green">Simpan Buku</button>
+</form><button class="btn btn-gray" style="margin-top:10px" onclick="setView('katalog')">Batal / Kembali ke Daftar Buku</button>
+</div></div>
+<div id="viewDash" class="hidden">
+<div class="grid3"><div style="background:#1d4ed8"><h2 id="totBuku" style="margin:0">0</h2>Total Buku</div><div style="background:#eab308"><h2 id="totPinjam" style="margin:0">0</h2>Sedang Dipinjam</div><div style="background:#15803d"><h2 id="totAnggota" style="margin:0">0</h2>Total Anggota</div></div>
+<h2>Riwayat Peminjaman</h2><div style="overflow-x:auto"><table><thead><tr><th>Peminjam</th><th>Buku</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Denda</th><th>Aksi</th></tr></thead><tbody id="riwayat"></tbody></table></div>
 </div>
-
-<!-- AUTH -->
-<div id="authPage" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow">
-  <h2 id="authTitle" class="text-2xl font-bold text-center mb-1">Perpustakaan</h2>
-  <p class="text-center text-slate-500 text-sm mb-4">Sistem Perpustakaan Digital</p>
-
-  <div id="namaBox" class="hidden mb-3">
-    <label class="text-sm font-bold">Nama Lengkap</label>
-    <input id="regNama" type="text" placeholder="Nama lengkap" class="w-full border rounded-lg px-3 py-2 mt-1">
-  </div>
-
-  <label class="text-sm font-bold">Email</label>
-  <input id="authEmail" type="email" placeholder="email@gmail.com" class="w-full border rounded-lg px-3 py-2 mt-1 mb-3">
-
-  <label class="text-sm font-bold">Password</label>
-  <input id="authPass" type="password" placeholder="Minimal 6 karakter" class="w-full border rounded-lg px-3 py-2 mt-1 mb-3">
-
-  <div id="roleBox" class="hidden mb-3">
-    <label class="text-sm font-bold">Daftar Sebagai</label>
-    <select id="regRole" class="w-full border rounded-lg px-3 py-2 mt-1">
-      <option value="siswa">Siswa</option>
-      <option value="admin">Admin / Petugas</option>
-    </select>
-  </div>
-
-  <div id="kodeBox" class="hidden mb-3">
-    <label class="text-sm font-bold">Kode Admin (jika Admin)</label>
-    <input id="regKode" type="text" placeholder="Kosongkan jika Siswa" class="w-full border rounded-lg px-3 py-2 mt-1">
-  </div>
-
-  <button id="authBtn" onclick="handleAuth()" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">Login</button>
-  <button id="forgotBtn" onclick="forgotPass()" class="w-full text-blue-600 text-sm mt-2">Lupa Password?</button>
-
-  <p class="text-center text-sm mt-4">
-    <span id="authQ">Belum punya akun? </span>
-    <a href="#" id="authLink" onclick="toggleMode();return false;" class="text-blue-600 font-bold">Daftar</a>
-  </p>
-  <p id="authMsg" class="text-center text-sm mt-2 text-red-500"></p>
+<div id="viewKatalog">
+<div class="banner"><div><h2 style="margin:0">Perpustakaan PT. Icon Comnet Indonesia</h2><p id="halo" style="opacity:.8;margin:4px 0 0"></p></div><div style="display:flex;gap:8px"><button id="bannerTambah" onclick="setView('tambah')" class="hidden" style="background:#16a34a;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer">+ Tambah Buku</button><button onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer">Logout</button></div></div>
+<h2>Daftar Buku</h2><label>Pencarian Buku</label><input id="search" oninput="render()" placeholder="Cari Judul / Penulis / Kategori..."><p id="found" style="color:#666;font-size:14px"></p>
+<div class="grid" id="listBuku"></div>
+<h2 style="margin-top:30px">Daftar Peminjaman</h2><div id="listPinjam" style="border:1px solid #ddd;border-radius:12px"></div>
 </div>
-
-<!-- MAIN -->
-<div id="mainPage" class="hidden max-w-6xl mx-auto p-4">
-  <div class="grid grid-cols-3 gap-3 mb-4">
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statTotal">0</p><p class="text-xs text-slate-500">Total Buku</p></div>
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statStok">0</p><p class="text-xs text-slate-500">Stok Tersedia</p></div>
-    <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statPinjam">0</p><p class="text-xs text-slate-500">Dipinjam</p></div>
-  </div>
-  <input id="searchInput" oninput="loadBooks()" placeholder="🔍 Cari judul / penulis..." class="w-full border rounded-lg px-4 py-2.5 mb-4">
-  <div id="page-katalog"><div id="bookList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div></div>
-  <div id="page-dashboard" class="hidden bg-white p-5 rounded-xl shadow">
-    <h3 class="font-bold text-lg mb-2">📊 Dashboard</h3>
-    <p class="text-sm text-slate-600">Total buku: <b id="dashTotal">0</b> | Stok: <b id="dashStok">0</b> | Dipinjam: <b id="dashPinjam">0</b></p>
-  </div>
-  <div id="page-pinjam" class="hidden bg-white p-5 rounded-xl shadow">
-    <h3 class="font-bold text-lg mb-2">📖 Daftar Pinjaman</h3>
-    <div id="loanList" class="space-y-2 text-sm"></div>
-  </div>
-</div>
-
-<!-- MODAL TAMBAH -->
-<div id="modalTambah" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
-  <div class="bg-white p-5 rounded-xl w-full max-w-md">
-    <h3 class="font-bold text-lg mb-3">+ Tambah Buku</h3>
-    <input id="newTitle" placeholder="Judul" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newAuthor" placeholder="Penulis" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newCat" placeholder="Kategori (Novel / Pelajaran)" class="w-full border rounded-lg px-3 py-2 mb-2">
-    <input id="newStock" type="number" placeholder="Stok" value="1" class="w-full border rounded-lg px-3 py-2 mb-3">
-    <button onclick="tambahBuku()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-bold">Simpan</button>
-    <button onclick="document.getElementById('modalTambah').classList.add('hidden')" class="w-full mt-2 py-2 text-slate-500">Batal</button>
-  </div>
-</div>
-
+</div></div>
 <script>
-const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-const SUPABASE_KEY = "YOUR-ANON-KEY";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let mode = "login";
-let currentUser = null;
-let allBooks = [];
-
-function toggleMode(){
-  mode = mode === "login" ? "register" : "login";
-  updateAuthUI();
-}
-
+let buku = JSON.parse(localStorage.getItem("buku-icon") || "null") || [
+{id:1,judul:"Dasar Jaringan Komputer",penulis:"Andi Wijaya",kategori:"Jaringan",stok:5},
+{id:2,judul:"Pemrograman Web Modern",penulis:"Budi Santoso",kategori:"Pemrograman",stok:3},
+{id:3,judul:"Manajemen Proyek IT",penulis:"Sari Dewi",kategori:"Manajemen",stok:4},
+{id:4,judul:"Leadership untuk Karyawan",penulis:"Zaky Nurmuhadi",kategori:"Manajemen",stok:2},
+{id:5,judul:"Malin Kundang",penulis:"Penulis Cerita",kategori:"Cerita",stok:4}];
+let pinjaman = JSON.parse(localStorage.getItem("pinjam-icon") || "[]");
+let user = JSON.parse(localStorage.getItem("user-icon") || "null");
+let mode="login", view="katalog", editId=null;
+function saveBuku(){localStorage.setItem("buku-icon",JSON.stringify(buku))}
+function savePinjam(){localStorage.setItem("pinjam-icon",JSON.stringify(pinjaman))}
+function showMsg(id,txt){let e=document.getElementById(id); e.textContent=txt; e.classList.remove("hidden")}
+function toggle(id,btn){let i=document.getElementById(id); i.type=i.type==="password"?"text":"password"; btn.textContent=i.type==="password"?"👁️":"🙈"}
+function toggleKode(){document.getElementById("kodeBox").classList.toggle("hidden", document.getElementById("role").value!=="admin")}
+function switchAuth(){ mode = mode==="login"?"register":"login"; updateAuthUI() }
 function updateAuthUI(){
-  document.getElementById("authTitle").textContent = mode === "login" ? "Perpustakaan" : "Daftar Akun";
-  document.getElementById("authBtn").textContent = mode === "login" ? "Login" : "Daftar";
-  document.getElementById("authQ").textContent = mode === "login" ? "Belum punya akun? " : "Sudah punya akun? ";
-  document.getElementById("authLink").textContent = mode === "login" ? "Daftar" : "Masuk";
-  document.getElementById("namaBox").classList.toggle("hidden", mode === "login");
-  document.getElementById("roleBox").classList.toggle("hidden", mode === "login");
-  document.getElementById("forgotBtn").classList.toggle("hidden", mode !== "login");
-  document.getElementById("kodeBox").classList.toggle("hidden", mode === "login" || document.getElementById("regRole").value !== "admin");
-  document.getElementById("authMsg").textContent = "";
+  document.getElementById("authTitle").textContent = mode==="login"?"Perpustakaan":"Daftar Akun";
+  document.getElementById("authBtn").textContent = mode==="login"?"Login":"Daftar";
+  document.getElementById("authQ").textContent = mode==="login"?"Belum punya akun? ":"Sudah punya akun? ";
+  document.getElementById("namaBox").classList.toggle("hidden", mode==="login");
+  document.getElementById("roleBox").classList.toggle("hidden", mode==="login");
+  document.getElementById("forgotBtn").classList.toggle("hidden", mode!=="login");
+  if(mode==="login") document.getElementById("kodeBox").classList.add("hidden");
 }
-
-document.getElementById("regRole").addEventListener("change", () => {
-  document.getElementById("kodeBox").classList.toggle("hidden", mode === "login" || document.getElementById("regRole").value !== "admin");
-});
-
-async function handleAuth(){
-  const email = document.getElementById("authEmail").value.trim();
-  const pass = document.getElementById("authPass").value;
-  const msg = document.getElementById("authMsg");
-  if(!email || !pass){ msg.textContent = "Email & password wajib diisi!"; return; }
-  msg.textContent = "Memproses...";
-  try{
-    if(mode === "login"){
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
-      if(error) throw error;
-      currentUser = data.user;
-      msg.textContent = "Berhasil login!";
-      showMain();
-    } else {
-      const { error } = await supabaseClient.auth.signUp({ email, password: pass });
-      if(error) throw error;
-      msg.style.color = "green";
-      msg.textContent = "Berhasil daftar! Silakan login.";
-      mode = "login"; updateAuthUI();
-    }
-  } catch(e){ msg.style.color = "red"; msg.textContent = e.message; }
+function submitAuth(e){ e.preventDefault();
+  let email=document.getElementById("email").value.trim(), pass=document.getElementById("password").value;
+  let adminPass=localStorage.getItem("admin-pass-icon")||"admin123";
+  if(mode==="login"){
+    if(email==="admin@icon.co.id" && pass===adminPass){ user={nama:"Admin",email,password:pass,role:"admin"}; localStorage.setItem("user-icon",JSON.stringify(user)); openApp(); return false }
+    let users=JSON.parse(localStorage.getItem("users-icon")||"[]");
+    let ketemu=users.find(u=>u.email===email && u.password===pass);
+    if(ketemu){ user=ketemu; localStorage.setItem("user-icon",JSON.stringify(user)); openApp() } else showMsg("pesan","Email / Password salah!");
+  } else {
+    let nama=document.getElementById("nama").value.trim(), role=document.getElementById("role").value, kode=document.getElementById("kodeAdmin").value;
+    if(role==="admin" && kode!=="ICON2026"){ showMsg("pesan","Kode Admin salah! Hubungi Admin utama."); return false }
+    let users=JSON.parse(localStorage.getItem("users-icon")||"[]");
+    if(users.find(u=>u.email===email)){ showMsg("pesan","Email sudah terdaftar!"); return false }
+    users.push({nama,email,password:pass,role}); localStorage.setItem("users-icon",JSON.stringify(users));
+    showMsg("pesan", role==="admin"?"Berhasil daftar sebagai Admin! Silakan login.":"Berhasil daftar sebagai Karyawan! Silakan login."); mode="login"; updateAuthUI();
+  } return false }
+function showForgot(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.remove("hidden") }
+function backLogin(){ document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden") }
+function doForgot(e){ e.preventDefault();
+  let email=document.getElementById("fEmail").value.trim(), np=document.getElementById("fPass").value;
+  if(email.toLowerCase()==="admin@icon.co.id"){ localStorage.setItem("admin-pass-icon",np); showMsg("pesan","Password Admin berhasil diganti! Silakan login."); backLogin(); return false }
+  let users=JSON.parse(localStorage.getItem("users-icon")||"[]"); let idx=users.findIndex(u=>u.email===email);
+  if(idx===-1){ showMsg("pesan2","Email tidak ditemukan! Daftar dulu."); return false }
+  users[idx].password=np; localStorage.setItem("users-icon",JSON.stringify(users)); showMsg("pesan","Password berhasil diganti! Silakan login."); backLogin(); return false }
+function openApp(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("app").classList.remove("hidden");
+  document.getElementById("userInfo").textContent=user.nama+" ("+user.role+")";
+  document.getElementById("halo").textContent="Halo, "+user.nama+" ("+user.role+")";
+  let isAdmin=user.role==="admin";
+  document.getElementById("btnTambah").classList.toggle("hidden",!isAdmin);
+  document.getElementById("bannerTambah").classList.toggle("hidden",!isAdmin);
+  setView("katalog"); }
+function logout(){ localStorage.removeItem("user-icon"); user=null; document.getElementById("app").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden"); mode="login"; updateAuthUI() }
+function setView(v){ view=v;
+  ["Katalog","Dash","Tambah"].forEach(k=>document.getElementById("btn"+k).classList.remove("active"));
+  if(v==="katalog") document.getElementById("btnKatalog").classList.add("active");
+  if(v==="dashboard") document.getElementById("btnDash").classList.add("active");
+  if(v==="tambah") document.getElementById("btnTambah").classList.add("active");
+  document.getElementById("viewTambah").classList.toggle("hidden", v!=="tambah");
+  document.getElementById("viewDash").classList.toggle("hidden", v!=="dashboard");
+  document.getElementById("viewKatalog").classList.toggle("hidden", v!=="katalog");
+  render(); }
+function denda(p){ if(p.status==="dikembalikan") return 0; let telat=Math.floor((new Date()-new Date(p.tgl_kembali))/(1000*60*60*24)); return telat>0?telat*2000:0 }
+function doTambah(e){ e.preventDefault(); buku.push({id:Date.now(), judul:document.getElementById("bJudul").value, penulis:document.getElementById("bPenulis").value, kategori:document.getElementById("bKategori").value, stok:Number(document.getElementById("bStok").value)}); saveBuku(); alert("Buku ditambah!"); e.target.reset(); setView("katalog"); return false }
+function pinjam(id){ if(user.role==="admin") return; let b=buku.find(x=>x.id===id); if(b.stok<=0) return; b.stok--; saveBuku(); let t=new Date(), k=new Date(); k.setDate(t.getDate()+7); pinjaman.push({id:Date.now(), judul:b.judul, nama:user.nama, tgl_pinjam:t.toISOString().slice(0,10), tgl_kembali:k.toISOString().slice(0,10), status:"dipinjam"}); savePinjam(); alert("Berhasil pinjam "+b.judul); render() }
+function kembalikan(id,judul){ pinjaman=pinjaman.map(p=>p.id===id?{...p,status:"dikembalikan"}:p); let b=buku.find(x=>x.judul===judul); if(b) b.stok++; saveBuku(); savePinjam(); render() }
+function tambahStok(id){ buku.find(b=>b.id===id).stok++; saveBuku(); render() }
+function kurangiStok(id){ let b=buku.find(x=>x.id===id); if(b.stok>0) b.stok--; saveBuku(); render() }
+function hapusBuku(id){ if(confirm("Hapus buku ini?")){ buku=buku.filter(b=>b.id!==id); saveBuku(); render() } }
+function mulaiEdit(id){ editId=id; render() }
+function simpanEdit(id){ let b=buku.find(x=>x.id===id); b.judul=document.getElementById("eJudul").value; b.penulis=document.getElementById("ePenulis").value; b.kategori=document.getElementById("eKategori").value; b.stok=Number(document.getElementById("eStok").value); saveBuku(); editId=null; alert("Buku berhasil diedit!"); render() }
+function render(){
+  let q=(document.getElementById("search").value||"").toLowerCase();
+  let filtered=buku.filter(b=>(b.judul+" "+b.penulis+" "+b.kategori).toLowerCase().includes(q));
+  document.getElementById("found").textContent="Ditemukan "+filtered.length+" buku";
+  document.getElementById("listBuku").innerHTML = filtered.length? filtered.map(b=>{
+    if(editId===b.id && user.role==="admin") return `<div class="buku"><label>Judul Buku</label><input id="eJudul" value="${b.judul}"><label>Penulis</label><input id="ePenulis" value="${b.penulis}"><label>Kategori</label><input id="eKategori" value="${b.kategori}"><label>Stok</label><input id="eStok" type="number" value="${b.stok}"><div style="display:flex;gap:8px"><button class="btn btn-green" onclick="simpanEdit(${b.id})">Simpan</button><button class="btn btn-gray" onclick="editId=null;render()">Batal</button></div></div>`;
+    return `<div class="buku"><p class="small">Judul Buku</p><b>${b.judul}</b><p class="small" style="margin-top:10px">Penulis</p>${b.penulis}<p class="small" style="margin-top:10px">Kategori</p>${b.kategori}<p style="margin-top:10px">Stok: <b>${b.stok}</b> ${user.role==="admin"?`<button onclick="kurangiStok(${b.id})" style="margin-left:6px">-</button> <button onclick="tambahStok(${b.id})">+</button>`:""}</p>
+    ${user.role!=="admin"?`<button class="btn" ${b.stok<=0?"disabled style='background:#ccc'":""} onclick="pinjam(${b.id})">Pinjam</button>`:`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="background:#eab308" onclick="mulaiEdit(${b.id})">Edit</button><button class="btn" style="background:#ef4444" onclick="hapusBuku(${b.id})">Hapus</button></div>`}</div>`;
+  }).join("") : "<p>Buku tidak ditemukan</p>";
+  document.getElementById("totBuku").textContent=buku.length;
+  document.getElementById("totPinjam").textContent=pinjaman.filter(p=>p.status==="dipinjam").length;
+  let users=JSON.parse(localStorage.getItem("users-icon")||"[]"); document.getElementById("totAnggota").textContent=users.length+1;
+  document.getElementById("riwayat").innerHTML = pinjaman.length? pinjaman.map(p=>`<tr><td>${p.nama}</td><td>${p.judul}</td><td>${p.tgl_pinjam}</td><td>${p.tgl_kembali}</td><td><span class="badge ${p.status==="dipinjam"?"yellow":"green"}">${p.status}</span></td><td>Rp ${denda(p).toLocaleString("id-ID")}</td><td>${p.status==="dipinjam" && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')">Kembalikan</button>`:"-"}</td></tr>`).join("") : `<tr><td colspan="7">Belum ada peminjaman</td></tr>`;
+  document.getElementById("listPinjam").innerHTML = pinjaman.length? pinjaman.map(p=>`<div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #eee"><div><b>${p.judul}</b><p style="color:#666;font-size:13px;margin:2px 0">${p.nama} | ${p.tgl_pinjam} s/d ${p.tgl_kembali} | ${p.status}</p></div>${p.status==="dipinjam" && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')" style="background:#f97316;color:#fff;border:0;padding:6px 10px;border-radius:8px">Kembalikan</button>`:""}</div>`).join("") : "<p style='padding:14px;color:#666'>Belum ada peminjaman</p>";
 }
-
-async function forgotPass(){
-  const email = document.getElementById("authEmail").value.trim();
-  if(!email){ alert("Isi email dulu"); return; }
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
-  alert(error ? error.message : "Link reset dikirim ke email!");
-}
-
-function showMain(){
-  document.getElementById("authPage").classList.add("hidden");
-  document.getElementById("appHeader").classList.remove("hidden");
-  document.getElementById("mainPage").classList.remove("hidden");
-  document.getElementById("userInfo").textContent = currentUser ? currentUser.email : "";
-  loadBooks(); loadLoans();
-}
-
-async function logout(){
-  await supabaseClient.auth.signOut();
-  location.reload();
-}
-
-function showPage(page){
-  ["katalog","dashboard","pinjam"].forEach(p => {
-    document.getElementById("page-"+p).classList.toggle("hidden", p !== page);
-    document.getElementById("menu-"+p).className = "px-4 py-2 rounded-lg font-bold " + (p === page ? "bg-blue-600 text-white" : "");
-  });
-}
-
-async function loadBooks(){
-  const q = document.getElementById("searchInput").value.toLowerCase();
-  const { data } = await supabaseClient.from("books").select("*").order("id");
-  allBooks = data || [];
-  const filtered = allBooks.filter(b => (b.title||"").toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q));
-  const total = allBooks.length;
-  const stok = allBooks.reduce((s,b)=> s + (b.stock||0), 0);
-  const pinjam = allBooks.reduce((s,b)=> s + (b.borrowed||0), 0);
-  document.getElementById("statTotal").textContent = total;
-  document.getElementById("statStok").textContent = stok;
-  document.getElementById("statPinjam").textContent = pinjam;
-  document.getElementById("dashTotal").textContent = total;
-  document.getElementById("dashStok").textContent = stok;
-  document.getElementById("dashPinjam").textContent = pinjam;
-  document.getElementById("bookList").innerHTML = filtered.length ? filtered.map(b => `
-    <div class="bg-white p-4 rounded-xl shadow">
-      <h3 class="font-bold">${b.title}</h3>
-      <p class="text-sm text-slate-500">${b.author} • ${b.category||""}</p>
-      <p class="text-sm mt-2">Stok: <b>${b.stock||0}</b> | Dipinjam: <b>${b.borrowed||0}</b></p>
-      <button onclick="pinjamBuku(${b.id})" class="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg font-bold">Pinjam</button>
-    </div>`).join("") : `<p class="col-span-3 text-center text-slate-500 py-10">Belum ada buku. Klik + Tambah.</p>`;
-}
-
-async function pinjamBuku(id){
-  const buku = allBooks.find(b=>b.id===id);
-  if(!buku || (buku.stock||0) <= 0){ alert("Stok habis!"); return; }
-  await supabaseClient.from("books").update({ stock: buku.stock-1, borrowed: (buku.borrowed||0)+1 }).eq("id", id);
-  await supabaseClient.from("loans").insert([{ book_id: id, user_email: currentUser?.email, status: "dipinjam" }]);
-  loadBooks(); loadLoans();
-}
-
-async function loadLoans(){
-  const { data } = await supabaseClient.from("loans").select("*").order("id", {ascending:false});
-  document.getElementById("loanList").innerHTML = (data||[]).length ? data.map(l => `<div class="border rounded-lg p-3">Buku ID: ${l.book_id} • ${l.user_email||""} • ${l.status}</div>`).join("") : "Belum ada pinjaman.";
-}
-
-function showTambah(){ document.getElementById("modalTambah").classList.remove("hidden"); }
-async function tambahBuku(){
-  const title = document.getElementById("newTitle").value.trim();
-  const author = document.getElementById("newAuthor").value.trim();
-  const category = document.getElementById("newCat").value.trim();
-  const stock = parseInt(document.getElementById("newStock").value) || 1;
-  if(!title){ alert("Judul wajib diisi"); return; }
-  await supabaseClient.from("books").insert([{ title, author, category, stock, borrowed: 0 }]);
-  document.getElementById("modalTambah").classList.add("hidden");
-  loadBooks();
-}
-
 updateAuthUI();
+if(user) openApp();
 </script>
 </body>
 </html>
