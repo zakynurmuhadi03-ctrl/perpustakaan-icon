@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perpustakaan PT. Icon Comnet Indonesia</title>
+<title>Perpustakaan PT. Icon Comnet Indonesia</title>F
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif} body{margin:0;background:#1d4ed8}
 .hidden{display:none!important} .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -40,7 +40,7 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <button class="btn" id="authBtn">Login</button>
 </form>
 <button class="link" id="forgotBtn" onclick="showForgot()">Lupa Password?</button>
-<p style="text-align:center;font-size:14px"><span id="authQ">Belum punya akun? </span><button class="link" style="display:inline;width:auto" onclick="switchAuth()">Daftar</button></p>
+<p style="text-align:center;font-size:14px"><span id="authQ">Belum punya akun? </span><button id="authSwitch" class="link" style="display:inline;width:auto" onclick="switchAuth()">Daftar></p>
 </div></div>
 <div id="forgotPage" class="wrap hidden"><div class="card">
 <h1>Lupa Password</h1><p class="sub">PT. Icon Comnet Indonesia</p>
@@ -99,6 +99,7 @@ function updateAuthUI(){
   document.getElementById("authTitle").textContent = mode==="login"?"Perpustakaan":"Daftar Akun";
   document.getElementById("authBtn").textContent = mode==="login"?"Login":"Daftar";
   document.getElementById("authQ").textContent = mode==="login"?"Belum punya akun? ":"Sudah punya akun? ";
+  document.getElementById("authSwitch").textContent = mode==="login" ? "Daftar" : "Login";
   document.getElementById("namaBox").classList.toggle("hidden", mode==="login");
   document.getElementById("roleBox").classList.toggle("hidden", mode==="login");
   document.getElementById("forgotBtn").classList.toggle("hidden", mode!=="login");
