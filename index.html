@@ -1,331 +1,176 @@
-"use client";
-import { useState, useEffect } from "react";
-
-type Buku = { id: number; judul: string; penulis: string; kategori: string; stok: number };
-type User = { nama: string; email: string; password: string; role: string };
-type Pinjam = { id: number; judul: string; nama: string; tgl_pinjam: string; tgl_kembali: string; status: string };
-
-const BUKU_AWAL: Buku[] = [
-  { id: 1, judul: "Dasar Jaringan Komputer", penulis: "Andi Wijaya", kategori: "Jaringan", stok: 5 },
-  { id: 2, judul: "Pemrograman Web Modern", penulis: "Budi Santoso", kategori: "Pemrograman", stok: 3 },
-  { id: 3, judul: "Manajemen Proyek IT", penulis: "Sari Dewi", kategori: "Manajemen", stok: 4 },
-  { id: 4, judul: "Leadership untuk Karyawan", penulis: "Zaky Nurmuhadi", kategori: "Manajemen", stok: 2 },
-  { id: 5, judul: "Malin Kundang", penulis: "Penulis Cerita", kategori: "Cerita", stok: 4 },
-];
-
-export default function Home() {
-  const [page, setPage] = useState<"login" | "register" | "dashboard" | "forgot">("login");
-  const [view, setView] = useState<"katalog" | "dashboard" | "tambah">("katalog");
-  const [user, setUser] = useState<User | null>(null);
-  const [buku, setBuku] = useState<Buku[]>(BUKU_AWAL);
-  const [pinjaman, setPinjaman] = useState<Pinjam[]>([]);
-  const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ nama: "", email: "", password: "", role: "karyawan", kodeAdmin: "" });
-  const [bukuBaru, setBukuBaru] = useState({ judul: "", penulis: "", kategori: "", stok: 1 });
-  const [pesan, setPesan] = useState("");
-  const [totalAnggota, setTotalAnggota] = useState(1);
-  const [editId, setEditId] = useState<number | null>(null);
-  const [editData, setEditData] = useState({ judul: "", penulis: "", kategori: "", stok: 1 });
-  const [forgot, setForgot] = useState({ email: "", passwordBaru: "" });
-  const [showKode, setShowKode] = useState(false);
-  const [showPass, setShowPass] = useState(false);
-  const [showPassBaru, setShowPassBaru] = useState(false);
-
-  useEffect(() => {
-    const b = localStorage.getItem("buku-icon");
-    const p = localStorage.getItem("pinjam-icon");
-    const u = localStorage.getItem("user-icon");
-    const us = JSON.parse(localStorage.getItem("users-icon") || "[]");
-    setTotalAnggota(us.length + 1);
-    if (b) setBuku(JSON.parse(b));
-    if (p) setPinjaman(JSON.parse(p));
-    if (u) { setUser(JSON.parse(u)); setPage("dashboard"); }
-  }, []);
-
-  const simpanBuku = (data: Buku[]) => { setBuku(data); localStorage.setItem("buku-icon", JSON.stringify(data)); };
-  const simpanPinjam = (data: Pinjam[]) => { setPinjaman(data); localStorage.setItem("pinjam-icon", JSON.stringify(data)); };
-  const getAdminPass = () => localStorage.getItem("admin-pass-icon") || "admin123";
-
-  const handleLogin = (e: any) => {
-    e.preventDefault();
-    if (form.email === "admin@icon.co.id" && form.password === getAdminPass()) {
-      const admin = { nama: "Admin", email: form.email, password: form.password, role: "admin" };
-      setUser(admin); localStorage.setItem("user-icon", JSON.stringify(admin)); setPage("dashboard"); return;
-    }
-    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
-    const ketemu = users.find((u: User) => u.email === form.email && u.password === form.password);
-    if (ketemu) { setUser(ketemu); localStorage.setItem("user-icon", JSON.stringify(ketemu)); setPage("dashboard"); }
-    else setPesan("Email / Password salah!");
-  };
-
-  const handleRegister = (e: any) => {
-    e.preventDefault();
-    if (form.role === "admin" && form.kodeAdmin !== "ICON2026") { setPesan("Kode Admin salah! Hubungi Admin utama."); return; }
-    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
-    if (users.find((u: User) => u.email === form.email)) { setPesan("Email sudah terdaftar!"); return; }
-    const baru = { nama: form.nama, email: form.email, password: form.password, role: form.role };
-    const next = [...users, baru];
-    localStorage.setItem("users-icon", JSON.stringify(next)); setTotalAnggota(next.length + 1);
-    setPesan(form.role === "admin" ? "Berhasil daftar sebagai Admin! Silakan login." : "Berhasil daftar sebagai Karyawan! Silakan login."); setPage("login");
-  };
-
-  const handleForgot = (e: any) => {
-    e.preventDefault();
-    if (forgot.email.toLowerCase() === "admin@icon.co.id") {
-      localStorage.setItem("admin-pass-icon", forgot.passwordBaru);
-      setPesan("Password Admin berhasil diganti! Silakan login."); setPage("login"); setForgot({ email: "", passwordBaru: "" }); return;
-    }
-    const users = JSON.parse(localStorage.getItem("users-icon") || "[]");
-    const idx = users.findIndex((u: User) => u.email === forgot.email);
-    if (idx === -1) { setPesan("Email tidak ditemukan! Daftar dulu."); return; }
-    users[idx].password = forgot.passwordBaru;
-    localStorage.setItem("users-icon", JSON.stringify(users));
-    setPesan("Password berhasil diganti! Silakan login."); setPage("login"); setForgot({ email: "", passwordBaru: "" });
-  };
-
-  const pinjam = (b: Buku) => {
-    if (user?.role === "admin") return;
-    if (b.stok <= 0) return;
-    simpanBuku(buku.map(x => x.id === b.id ? { ...x, stok: x.stok - 1 } : x));
-    const tgl = new Date(); const kembali = new Date(); kembali.setDate(tgl.getDate() + 7);
-    simpanPinjam([...pinjaman, { id: Date.now(), judul: b.judul, nama: user?.nama || "", tgl_pinjam: tgl.toISOString().slice(0, 10), tgl_kembali: kembali.toISOString().slice(0, 10), status: "dipinjam" }]);
-    alert("Berhasil pinjam " + b.judul);
-  };
-
-  const kembalikan = (id: number, judul: string) => {
-    if (user?.role === "admin") return;
-    simpanPinjam(pinjaman.map(p => p.id === id ? { ...p, status: "dikembalikan" } : p));
-    simpanBuku(buku.map(b => b.judul === judul ? { ...b, stok: b.stok + 1 } : b));
-  };
-
-  const tambahBuku = (e: any) => {
-    e.preventDefault();
-    simpanBuku([...buku, { ...bukuBaru, id: Date.now() }]);
-    setBukuBaru({ judul: "", penulis: "", kategori: "", stok: 1 });
-    alert("Buku ditambah!"); setView("katalog");
-  };
-
-  const mulaiEdit = (b: Buku) => { setEditId(b.id); setEditData({ judul: b.judul, penulis: b.penulis, kategori: b.kategori, stok: b.stok }); };
-  const simpanEdit = () => {
-    if (!editId) return;
-    simpanBuku(buku.map(b => b.id === editId ? { ...b, ...editData } : b));
-    setEditId(null); alert("Buku berhasil diedit!");
-  };
-  const tambahStok = (id: number) => { simpanBuku(buku.map(b => b.id === id ? { ...b, stok: b.stok + 1 } : b)); };
-  const kurangiStok = (id: number) => { simpanBuku(buku.map(b => b.id === id && b.stok > 0 ? { ...b, stok: b.stok - 1 } : b)); };
-  const hapusBuku = (id: number) => { if (confirm("Hapus buku ini?")) simpanBuku(buku.filter(b => b.id !== id)); };
-
-  const logout = () => { localStorage.removeItem("user-icon"); setUser(null); setForm({ nama: "", email: "", password: "", role:"karyawan", kodeAdmin: ""}); setPesan(""); setPage("login"); };
-  const bukuFilter = buku.filter(b => (b.judul + " " + b.penulis + " " + b.kategori).toLowerCase().includes(search.toLowerCase()));
-  const sedangDipinjam = pinjaman.filter(p => p.status === "dipinjam").length;
-
-  const hitungDenda = (p: Pinjam) => {
-    if (p.status === "dikembalikan") return 0;
-    const hariIni = new Date(); const kembali = new Date(p.tgl_kembali);
-    const telat = Math.floor((hariIni.getTime() - kembali.getTime()) / (1000 * 60 * 60 * 24));
-    return telat > 0 ? telat * 2000 : 0;
-  };
-
-  if (page === "dashboard" && user) {
-    return (
-      <div className="min-h-screen bg-white">
-        <div className="bg-blue-700 text-white px-5 py-4 flex justify-between items-center">
-          <div className="flex gap-2 items-center">
-            <button type="button" onClick={() => setView("katalog")} className={view === "katalog" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>Katalog</button>
-            <button type="button" onClick={() => setView("dashboard")} className={view === "dashboard" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>Dashboard</button>
-            {user.role === "admin" && <button type="button" onClick={() => setView("tambah")} className={view === "tambah" ? "bg-white text-blue-700 px-4 py-2 rounded font-bold transition active:scale-95 cursor-pointer" : "px-4 py-2 rounded transition hover:bg-blue-600 active:scale-95 cursor-pointer"}>+ Tambah Buku</button>}
-          </div>
-          <p className="text-sm opacity-90">{user.nama} ({user.role})</p>
-        </div>
-        <div className="max-w-6xl mx-auto p-4">
-          {view === "tambah" && user.role === "admin" ? (
-            <div className="max-w-lg mx-auto bg-white border p-6 rounded-xl shadow mt-4">
-              <h2 className="text-xl font-bold mb-1">Form Tambah Buku Baru</h2>
-              <p className="text-sm text-gray-500 mb-4">Isi Judul, Penulis, Kategori dan Stok buku baru.</p>
-              <form onSubmit={tambahBuku} className="space-y-3">
-                <div><label className="text-sm font-medium">Judul Buku</label><input required placeholder="Contoh: Dasar Jaringan Komputer" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.judul} onChange={e => setBukuBaru({ ...bukuBaru, judul: e.target.value })} /></div>
-                <div><label className="text-sm font-medium">Penulis</label><input required placeholder="Contoh: Andi Wijaya" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.penulis} onChange={e => setBukuBaru({ ...bukuBaru, penulis: e.target.value })} /></div>
-                <div><label className="text-sm font-medium">Kategori</label><input required placeholder="Contoh: Jaringan / Pemrograman / Manajemen" className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.kategori} onChange={e => setBukuBaru({ ...bukuBaru, kategori: e.target.value })} /></div>
-                <div><label className="text-sm font-medium">Stok</label><input type="number" min={1} className="w-full border p-3 rounded-lg mt-1" value={bukuBaru.stok} onChange={e => setBukuBaru({ ...bukuBaru, stok: Number(e.target.value) })} /></div>
-                <button className="w-full bg-green-600 text-white py-3 rounded-lg font-bold transition hover:bg-green-700 active:scale-95 cursor-pointer">Simpan Buku</button>
-                <button type="button" onClick={() => setView("katalog")} className="w-full bg-gray-200 py-3 rounded-lg font-bold transition hover:bg-gray-300 active:scale-95 cursor-pointer">Batal / Kembali ke Daftar Buku</button>
-              </form>
-            </div>
-          ) : view === "dashboard" ? (
-            <>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-blue-700 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{buku.length}</p><p className="text-sm">Total Buku</p></div>
-                <div className="bg-yellow-500 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{sedangDipinjam}</p><p className="text-sm">Sedang Dipinjam</p></div>
-                <div className="bg-green-700 text-white p-5 rounded-lg"><p className="text-2xl font-bold">{totalAnggota}</p><p className="text-sm">Total Anggota</p></div>
-              </div>
-              <h2 className="font-bold text-xl mt-6 mb-3">Riwayat Peminjaman</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead><tr className="border-b"><th className="py-2">Peminjam</th><th>Buku</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Denda</th><th>Aksi</th></tr></thead>
-                  <tbody>
-                    {pinjaman.length === 0 && <tr><td colSpan={7} className="py-4 text-gray-500">Belum ada peminjaman</td></tr>}
-                    {pinjaman.map(p => (
-                      <tr key={p.id} className="border-b">
-                        <td className="py-3 pr-2">{p.nama}</td>
-                        <td className="pr-2">{p.judul}</td>
-                        <td className="pr-2">{p.tgl_pinjam}</td>
-                        <td className="pr-2">{p.tgl_kembali}</td>
-                        <td className="pr-2">{p.status === "dipinjam" ? <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded">dipinjam</span> : <span className="bg-green-700 text-white text-xs px-2 py-1 rounded">dikembalikan</span>}</td>
-                        <td className="pr-2">Rp {hitungDenda(p).toLocaleString("id-ID")}</td>
-                        <td>{p.status === "dipinjam" && user.role !== "admin" && p.nama === user.nama ? <button onClick={() => kembalikan(p.id, p.judul)} className="bg-green-700 text-white text-xs px-2 py-1 rounded transition hover:bg-green-800 active:scale-95 cursor-pointer">Kembalikan</button> : <span className="text-gray-400 text-xs">-</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="bg-blue-700 text-white p-5 rounded-xl flex justify-between items-center">
-                <div><h1 className="text-xl font-bold">Perpustakaan PT. Icon Comnet Indonesia</h1><p className="text-sm opacity-80">Halo, {user.nama} ({user.role})</p></div>
-                <div className="flex gap-2">
-                  {user.role === "admin" && <button onClick={() => setView("tambah")} className="bg-green-600 px-4 py-2 rounded-lg transition hover:bg-green-700 active:scale-95 cursor-pointer">+ Tambah Buku</button>}
-                  <button onClick={logout} className="bg-red-500 px-4 py-2 rounded-lg transition hover:bg-red-600 active:scale-95 cursor-pointer">Logout</button>
-                </div>
-              </div>
-              <h2 className="font-bold text-xl mt-6 mb-2">Daftar Buku</h2>
-              <label className="text-sm font-medium">Pencarian Buku</label>
-              <input placeholder="Cari Judul / Penulis / Kategori..." className="w-full border p-3 rounded-xl mt-1 mb-1" value={search} onChange={e => setSearch(e.target.value)} />
-              <p className="text-sm text-gray-500 mb-4">Ditemukan {bukuFilter.length} buku</p>
-              <div className="grid md:grid-cols-3 gap-4">
-                {bukuFilter.length === 0 && <p className="text-gray-500">Buku tidak ditemukan</p>}
-                {bukuFilter.map(b => (
-                  <div key={b.id} className="bg-white p-4 rounded-xl shadow border">
-                    {editId === b.id && user.role === "admin" ? (
-                      <div className="space-y-2">
-                        <div><label className="text-sm">Judul Buku</label><input className="w-full border p-2 rounded" value={editData.judul} onChange={e => setEditData({ ...editData, judul: e.target.value })} /></div>
-                        <div><label className="text-sm">Penulis</label><input className="w-full border p-2 rounded" value={editData.penulis} onChange={e => setEditData({ ...editData, penulis: e.target.value })} /></div>
-                        <div><label className="text-sm">Kategori</label><input className="w-full border p-2 rounded" value={editData.kategori} onChange={e => setEditData({ ...editData, kategori: e.target.value })} /></div>
-                        <div><label className="text-sm">Stok</label><input type="number" className="w-full border p-2 rounded" value={editData.stok} onChange={e => setEditData({ ...editData, stok: Number(e.target.value) })} /></div>
-                        <div className="flex gap-2">
-                          <button onClick={simpanEdit} className="flex-1 bg-green-600 text-white py-2 rounded transition hover:bg-green-700 active:scale-95 cursor-pointer">Simpan</button>
-                          <button onClick={() => setEditId(null)} className="flex-1 bg-gray-300 py-2 rounded transition hover:bg-gray-400 active:scale-95 cursor-pointer">Batal</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <p className="text-xs text-gray-400">Judul Buku</p><h3 className="font-bold">{b.judul}</h3>
-                        <p className="text-xs text-gray-400 mt-2">Penulis</p><p className="text-sm">{b.penulis}</p>
-                        <p className="text-xs text-gray-400 mt-2">Kategori</p><p className="text-sm">{b.kategori}</p>
-                        <div className="flex items-center gap-2 mt-3">
-                          <p>Stok: <b>{b.stok}</b></p>
-                          {user.role === "admin" && (
-                            <>
-                              <button onClick={() => kurangiStok(b.id)} className="bg-gray-200 w-7 h-7 rounded font-bold transition hover:bg-gray-300 active:scale-90 cursor-pointer">-</button>
-                              <button onClick={() => tambahStok(b.id)} className="bg-green-100 w-7 h-7 rounded font-bold transition hover:bg-green-200 active:scale-90 cursor-pointer">+</button>
-                            </>
-                          )}
-                        </div>
-                        {user.role !== "admin" && <button onClick={() => pinjam(b)} disabled={b.stok <= 0} className="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg disabled:bg-gray-300 transition hover:bg-blue-700 active:scale-95 cursor-pointer">Pinjam</button>}
-                        {user.role === "admin" && (
-                          <div className="flex gap-2 mt-3">
-                            <button onClick={() => mulaiEdit(b)} className="flex-1 bg-yellow-500 text-white py-2 rounded transition hover:bg-yellow-600 active:scale-95 cursor-pointer">Edit</button>
-                            <button onClick={() => hapusBuku(b.id)} className="flex-1 bg-red-500 text-white py-2 rounded transition hover:bg-red-600 active:scale-95 cursor-pointer">Hapus</button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <h2 className="font-bold text-lg mt-8 mb-2">Daftar Peminjaman</h2>
-              <div className="bg-white rounded-xl overflow-hidden border">
-                {pinjaman.length === 0 && <p className="p-4 text-gray-500">Belum ada peminjaman</p>}
-                {pinjaman.map(p => (
-                  <div key={p.id} className="flex justify-between items-center p-4 border-b">
-                    <div><b>{p.judul}</b><p className="text-sm text-gray-500">{p.nama} | {p.tgl_pinjam} s/d {p.tgl_kembali} | {p.status}</p></div>
-                    {p.status === "dipinjam" && user.role !== "admin" && p.nama === user.nama && <button onClick={() => kembalikan(p.id, p.judul)} className="bg-orange-500 text-white px-3 py-1 rounded transition hover:bg-orange-600 active:scale-95 cursor-pointer">Kembalikan</button>}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (page === "forgot") {
-    return (
-      <div className="min-h-screen bg-blue-700 flex items-center justify-center p-4">
-        <div className="bg-white w-full max-w-md p-8 rounded-2xl shadow-xl">
-          <h1 className="text-2xl font-bold text-center text-blue-700">Lupa Password</h1>
-          <p className="text-center text-gray-500 mb-6">PT. Icon Comnet Indonesia</p>
-          {pesan && <p className="bg-yellow-100 p-2 rounded mb-3 text-sm text-center">{pesan}</p>}
-          <form onSubmit={handleForgot} className="space-y-3" autoComplete="off">
-            <div><label className="text-sm font-medium">Email</label><input required autoComplete="off" type="email" placeholder="Masukkan email yang terdaftar" className="w-full border p-3 rounded-lg mt-1" value={forgot.email} onChange={e => setForgot({ ...forgot, email: e.target.value })} /></div>
-            <div>
-              <label className="text-sm font-medium">Password Baru</label>
-              <div className="relative">
-                <input required autoComplete="new-password" type={showPassBaru ? "text" : "password"} placeholder="Masukkan password baru" className="w-full border p-3 rounded-lg mt-1 pr-12" value={forgot.passwordBaru} onChange={e => setForgot({ ...forgot, passwordBaru: e.target.value })} />
-                <button type="button" onClick={() => setShowPassBaru(!showPassBaru)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showPassBaru ? "🙈" : "👁️"}</button>
-              </div>
-            </div>
-            <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-800 hover:scale-[1.02] active:scale-95 transition cursor-pointer">Ganti Password</button>
-          </form>
-          <button type="button" onClick={() => { setPage("login"); setPesan(""); }} className="w-full text-center text-sm text-blue-600 mt-4 underline font-bold hover:text-blue-800 active:scale-95 cursor-pointer">Kembali ke Login</button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-blue-700 flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md p-8 rounded-2xl shadow-xl">
-        <h1 className="text-2xl font-bold text-center text-blue-700">{page === "login" ? "Perpustakaan" : "Daftar Akun"}</h1>
-        <p className="text-center text-gray-500 mb-6">PT. Icon Comnet Indonesia</p>
-        {pesan && <p className="bg-yellow-100 p-2 rounded mb-3 text-sm text-center">{pesan}</p>}
-        <form onSubmit={page === "login" ? handleLogin : handleRegister} className="space-y-3" autoComplete="off">
-          {page === "register" && (
-            <div>
-              <label className="text-sm font-medium">Nama Lengkap</label>
-              <input required autoComplete="off" placeholder="Masukkan nama lengkap" className="w-full border p-3 rounded-lg mt-1" value={form.nama} onChange={e => setForm({ ...form, nama: e.target.value })} />
-            </div>
-          )}
-          {page === "register" && (
-            <div>
-              <label className="text-sm font-medium">Daftar Sebagai</label>
-              <select className="w-full border p-3 rounded-lg mt-1" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-                <option value="karyawan">Karyawan</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-          )}
-          {page === "register" && form.role === "admin" && (
-            <div>
-              <label className="text-sm font-medium">Kode Admin</label>
-              <div className="relative">
-                <input required autoComplete="off" type={showKode ? "text" : "password"} placeholder="Masukkan kode admin" className="w-full border p-3 rounded-lg mt-1 pr-12" value={form.kodeAdmin} onChange={e => setForm({ ...form, kodeAdmin: e.target.value })} />
-                <button type="button" onClick={() => setShowKode(!showKode)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showKode ? "🙈" : "👁️"}</button>
-              </div>
-            </div>
-          )}
-          <div>
-            <label className="text-sm font-medium">Email</label>
-            <input required autoComplete="off" type="email" placeholder="Masukkan email" className="w-full border p-3 rounded-lg mt-1" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-          </div>
-          <div>
-            <label className="text-sm font-medium">Password</label>
-            <div className="relative">
-              <input required autoComplete="new-password" type={showPass ? "text" : "password"} placeholder="Masukkan password" className="w-full border p-3 rounded-lg mt-1 pr-12" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
-              <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xl">{showPass ? "🙈" : "👁️"}</button>
-            </div>
-          </div>
-          <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-800 hover:scale-[1.02] active:scale-95 transition cursor-pointer">{page === "login" ? "Login" : form.role === "admin" ? "Daftar sebagai Admin" : "Daftar sebagai Karyawan"}</button>
-        </form>
-        {page === "login" && <button type="button" onClick={() => { setPage("forgot"); setPesan(""); }} className="w-full text-center text-sm text-blue-600 mt-3 underline font-bold hover:text-blue-800 active:scale-95 cursor-pointer">Lupa Password?</button>}
-        <p className="w-full text-center text-sm mt-2 text-gray-700">
-          {page === "login" ? "Belum punya akun? " : "Sudah punya akun? "}
-          <button type="button" onClick={() => { setPage(page === "login" ? "register" : "login"); setPesan(""); }} className="text-blue-600 font-bold underline hover:text-blue-800 active:scale-95 cursor-pointer">
-            {page === "login" ? "Daftar" : "Login"}
-          </button>
-        </p>
-      </div>
-    </div>
-  );
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perpustakaan PT. Icon Comnet Indonesia</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif} body{margin:0;background:#1d4ed8}
+.hidden{display:none!important} .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#fff;width:100%;max-width:420px;padding:28px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+h1{text-align:center;color:#1d4ed8;margin:0} .sub{text-align:center;color:#666;margin:6px 0 20px}
+label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #ccc;padding:12px;border-radius:10px;margin:4px 0 12px}
+.btn{width:100%;background:#2563eb;color:#fff;border:0;padding:13px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn:hover{background:#1e40af} .btn-green{background:#16a34a} .btn-gray{background:#e5e7eb;color:#111}
+.msg{background:#fef9c3;padding:8px;border-radius:8px;font-size:13px;text-align:center;margin-bottom:12px}
+.link{width:100%;text-align:center;background:none;border:0;color:#2563eb;text-decoration:underline;font-weight:700;cursor:pointer;margin-top:10px}
+.row{position:relative} .eye{position:absolute;right:10px;top:14px;border:0;background:none;font-size:20px;cursor:pointer}
+.top{background:#1d4ed8;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top button{border:0;padding:8px 14px;border-radius:8px;cursor:pointer} .top .active{background:#fff;color:#1d4ed8;font-weight:700}
+.main{max-width:1000px;margin:auto;padding:16px;background:#fff;min-height:calc(100vh - 52px)}
+.banner{background:#1d4ed8;color:#fff;padding:20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0} .grid3 div{color:#fff;padding:20px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.buku{border:1px solid #ddd;padding:14px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.small{font-size:12px;color:#888} table{width:100%;border-collapse:collapse;font-size:14px} th,td{border-bottom:1px solid #eee;padding:10px 4px;text-align:left}
+.badge{color:#fff;font-size:11px;padding:3px 8px;border-radius:20px} .yellow{background:#eab308} .green{background:#15803d}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="auth" class="wrap"><div class="card">
+<h1 id="authTitle">Perpustakaan</h1><p class="sub">PT. Icon Comnet Indonesia</p>
+<div id="pesan" class="msg hidden"></div>
+<form onsubmit="return submitAuth(event)">
+<div id="namaBox" class="hidden"><label>Nama Lengkap</label><input id="nama" placeholder="Masukkan nama lengkap"></div>
+<div id="roleBox" class="hidden"><label>Daftar Sebagai</label><select id="role" onchange="toggleKode()"><option value="karyawan">Karyawan</option><option value="admin">Admin</option></select></div>
+<div id="kodeBox" class="hidden"><label>Kode Admin</label><div class="row"><input id="kodeAdmin" type="password" placeholder="Masukkan kode admin"><button type="button" class="eye" onclick="toggle('kodeAdmin',this)">👁️</button></div></div>
+<label>Email</label><input id="email" type="email" required placeholder="Masukkan email">
+<label>Password</label><div class="row"><input id="password" type="password" required placeholder="Masukkan password"><button type="button" class="eye" onclick="toggle('password',this)">👁️</button></div>
+<button class="btn" id="authBtn">Login</button>
+</form>
+<button class="link" id="forgotBtn" onclick="showForgot()">Lupa Password?</button>
+<p style="text-align:center;font-size:14px"><span id="authQ">Belum punya akun? </span><button class="link" style="display:inline;width:auto" onclick="switchAuth()">Daftar</button></p>
+</div></div>
+<div id="forgotPage" class="wrap hidden"><div class="card">
+<h1>Lupa Password</h1><p class="sub">PT. Icon Comnet Indonesia</p>
+<div id="pesan2" class="msg hidden"></div>
+<form onsubmit="return doForgot(event)">
+<label>Email</label><input id="fEmail" type="email" required placeholder="Masukkan email yang terdaftar">
+<label>Password Baru</label><div class="row"><input id="fPass" type="password" required placeholder="Masukkan password baru"><button type="button" class="eye" onclick="toggle('fPass',this)">👁️</button></div>
+<button class="btn">Ganti Password</button>
+</form><button class="link" onclick="backLogin()">Kembali ke Login</button>
+</div></div>
+<div id="app" class="hidden">
+<div class="top"><div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="btnKatalog" onclick="setView('katalog')">Katalog</button>
+<button id="btnDash" onclick="setView('dashboard')">Dashboard</button>
+<button id="btnTambah" onclick="setView('tambah')" class="hidden">+ Tambah Buku</button>
+</div><span id="userInfo"></span></div>
+<div class="main">
+<div id="viewTambah" class="hidden"><div style="max-width:520px;margin:auto;border:1px solid #ddd;padding:20px;border-radius:14px">
+<h2>Form Tambah Buku Baru</h2><p style="color:#666;font-size:14px">Isi Judul, Penulis, Kategori dan Stok buku baru.</p>
+<form onsubmit="return doTambah(event)">
+<label>Judul Buku</label><input id="bJudul" required placeholder="Contoh: Dasar Jaringan Komputer">
+<label>Penulis</label><input id="bPenulis" required placeholder="Contoh: Andi Wijaya">
+<label>Kategori</label><input id="bKategori" required placeholder="Contoh: Jaringan / Pemrograman / Manajemen">
+<label>Stok</label><input id="bStok" type="number" min="1" value="1">
+<button class="btn btn-green">Simpan Buku</button>
+</form><button class="btn btn-gray" style="margin-top:10px" onclick="setView('katalog')">Batal / Kembali ke Daftar Buku</button>
+</div></div>
+<div id="viewDash" class="hidden">
+<div class="grid3"><div style="background:#1d4ed8"><h2 id="totBuku" style="margin:0">0</h2>Total Buku</div><div style="background:#eab308"><h2 id="totPinjam" style="margin:0">0</h2>Sedang Dipinjam</div><div style="background:#15803d"><h2 id="totAnggota" style="margin:0">0</h2>Total Anggota</div></div>
+<h2>Riwayat Peminjaman</h2><div style="overflow-x:auto"><table><thead><tr><th>Peminjam</th><th>Buku</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Denda</th><th>Aksi</th></tr></thead><tbody id="riwayat"></tbody></table></div>
+</div>
+<div id="viewKatalog">
+<div class="banner"><div><h2 style="margin:0">Perpustakaan PT. Icon Comnet Indonesia</h2><p id="halo" style="opacity:.8;margin:4px 0 0"></p></div><div style="display:flex;gap:8px"><button id="bannerTambah" onclick="setView('tambah')" class="hidden" style="background:#16a34a;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer">+ Tambah Buku</button><button onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer">Logout</button></div></div>
+<h2>Daftar Buku</h2><label>Pencarian Buku</label><input id="search" oninput="render()" placeholder="Cari Judul / Penulis / Kategori..."><p id="found" style="color:#666;font-size:14px"></p>
+<div class="grid" id="listBuku"></div>
+<h2 style="margin-top:30px">Daftar Peminjaman</h2><div id="listPinjam" style="border:1px solid #ddd;border-radius:12px"></div>
+</div>
+</div></div>
+<script>
+let buku = JSON.parse(localStorage.getItem("buku-icon") || "null") || [
+{id:1,judul:"Dasar Jaringan Komputer",penulis:"Andi Wijaya",kategori:"Jaringan",stok:5},
+{id:2,judul:"Pemrograman Web Modern",penulis:"Budi Santoso",kategori:"Pemrograman",stok:3},
+{id:3,judul:"Manajemen Proyek IT",penulis:"Sari Dewi",kategori:"Manajemen",stok:4},
+{id:4,judul:"Leadership untuk Karyawan",penulis:"Zaky Nurmuhadi",kategori:"Manajemen",stok:2},
+{id:5,judul:"Malin Kundang",penulis:"Penulis Cerita",kategori:"Cerita",stok:4}];
+let pinjaman = JSON.parse(localStorage.getItem("pinjam-icon") || "[]");
+let user = JSON.parse(localStorage.getItem("user-icon") || "null");
+let mode="login", view="katalog", editId=null;
+function saveBuku(){localStorage.setItem("buku-icon",JSON.stringify(buku))}
+function savePinjam(){localStorage.setItem("pinjam-icon",JSON.stringify(pinjaman))}
+function showMsg(id,txt){let e=document.getElementById(id); e.textContent=txt; e.classList.remove("hidden")}
+function toggle(id,btn){let i=document.getElementById(id); i.type=i.type==="password"?"text":"password"; btn.textContent=i.type==="password"?"👁️":"🙈"}
+function toggleKode(){document.getElementById("kodeBox").classList.toggle("hidden", document.getElementById("role").value!=="admin")}
+function switchAuth(){ mode = mode==="login"?"register":"login"; updateAuthUI() }
+function updateAuthUI(){
+  document.getElementById("authTitle").textContent = mode==="login"?"Perpustakaan":"Daftar Akun";
+  document.getElementById("authBtn").textContent = mode==="login"?"Login":"Daftar";
+  document.getElementById("authQ").textContent = mode==="login"?"Belum punya akun? ":"Sudah punya akun? ";
+  document.getElementById("namaBox").classList.toggle("hidden", mode==="login");
+  document.getElementById("roleBox").classList.toggle("hidden", mode==="login");
+  document.getElementById("forgotBtn").classList.toggle("hidden", mode!=="login");
+  if(mode==="login") document.getElementById("kodeBox").classList.add("hidden");
 }
+function submitAuth(e){ e.preventDefault();
+  let email=document.getElementById("email").value.trim(), pass=document.getElementById("password").value;
+  let adminPass=localStorage.getItem("admin-pass-icon")||"admin123";
+  if(mode==="login"){
+    if(email==="admin@icon.co.id" && pass===adminPass){ user={nama:"Admin",email,password:pass,role:"admin"}; localStorage.setItem("user-icon",JSON.stringify(user)); openApp(); return false }
+    let users=JSON.parse(localStorage.getItem("users-icon")||"[]");
+    let ketemu=users.find(u=>u.email===email && u.password===pass);
+    if(ketemu){ user=ketemu; localStorage.setItem("user-icon",JSON.stringify(user)); openApp() } else showMsg("pesan","Email / Password salah!");
+  } else {
+    let nama=document.getElementById("nama").value.trim(), role=document.getElementById("role").value, kode=document.getElementById("kodeAdmin").value;
+    if(role==="admin" && kode!=="ICON2026"){ showMsg("pesan","Kode Admin salah! Hubungi Admin utama."); return false }
+    let users=JSON.parse(localStorage.getItem("users-icon")||"[]");
+    if(users.find(u=>u.email===email)){ showMsg("pesan","Email sudah terdaftar!"); return false }
+    users.push({nama,email,password:pass,role}); localStorage.setItem("users-icon",JSON.stringify(users));
+    showMsg("pesan", role==="admin"?"Berhasil daftar sebagai Admin! Silakan login.":"Berhasil daftar sebagai Karyawan! Silakan login."); mode="login"; updateAuthUI();
+  } return false }
+function showForgot(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.remove("hidden") }
+function backLogin(){ document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden") }
+function doForgot(e){ e.preventDefault();
+  let email=document.getElementById("fEmail").value.trim(), np=document.getElementById("fPass").value;
+  if(email.toLowerCase()==="admin@icon.co.id"){ localStorage.setItem("admin-pass-icon",np); showMsg("pesan","Password Admin berhasil diganti! Silakan login."); backLogin(); return false }
+  let users=JSON.parse(localStorage.getItem("users-icon")||"[]"); let idx=users.findIndex(u=>u.email===email);
+  if(idx===-1){ showMsg("pesan2","Email tidak ditemukan! Daftar dulu."); return false }
+  users[idx].password=np; localStorage.setItem("users-icon",JSON.stringify(users)); showMsg("pesan","Password berhasil diganti! Silakan login."); backLogin(); return false }
+function openApp(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("app").classList.remove("hidden");
+  document.getElementById("userInfo").textContent=user.nama+" ("+user.role+")";
+  document.getElementById("halo").textContent="Halo, "+user.nama+" ("+user.role+")";
+  let isAdmin=user.role==="admin";
+  document.getElementById("btnTambah").classList.toggle("hidden",!isAdmin);
+  document.getElementById("bannerTambah").classList.toggle("hidden",!isAdmin);
+  setView("katalog"); }
+function logout(){ localStorage.removeItem("user-icon"); user=null; document.getElementById("app").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden"); mode="login"; updateAuthUI() }
+function setView(v){ view=v;
+  ["Katalog","Dash","Tambah"].forEach(k=>document.getElementById("btn"+k).classList.remove("active"));
+  if(v==="katalog") document.getElementById("btnKatalog").classList.add("active");
+  if(v==="dashboard") document.getElementById("btnDash").classList.add("active");
+  if(v==="tambah") document.getElementById("btnTambah").classList.add("active");
+  document.getElementById("viewTambah").classList.toggle("hidden", v!=="tambah");
+  document.getElementById("viewDash").classList.toggle("hidden", v!=="dashboard");
+  document.getElementById("viewKatalog").classList.toggle("hidden", v!=="katalog");
+  render(); }
+function denda(p){ if(p.status==="dikembalikan") return 0; let telat=Math.floor((new Date()-new Date(p.tgl_kembali))/(1000*60*60*24)); return telat>0?telat*2000:0 }
+function doTambah(e){ e.preventDefault(); buku.push({id:Date.now(), judul:document.getElementById("bJudul").value, penulis:document.getElementById("bPenulis").value, kategori:document.getElementById("bKategori").value, stok:Number(document.getElementById("bStok").value)}); saveBuku(); alert("Buku ditambah!"); e.target.reset(); setView("katalog"); return false }
+function pinjam(id){ if(user.role==="admin") return; let b=buku.find(x=>x.id===id); if(b.stok<=0) return; b.stok--; saveBuku(); let t=new Date(), k=new Date(); k.setDate(t.getDate()+7); pinjaman.push({id:Date.now(), judul:b.judul, nama:user.nama, tgl_pinjam:t.toISOString().slice(0,10), tgl_kembali:k.toISOString().slice(0,10), status:"dipinjam"}); savePinjam(); alert("Berhasil pinjam "+b.judul); render() }
+function kembalikan(id,judul){ pinjaman=pinjaman.map(p=>p.id===id?{...p,status:"dikembalikan"}:p); let b=buku.find(x=>x.judul===judul); if(b) b.stok++; saveBuku(); savePinjam(); render() }
+function tambahStok(id){ buku.find(b=>b.id===id).stok++; saveBuku(); render() }
+function kurangiStok(id){ let b=buku.find(x=>x.id===id); if(b.stok>0) b.stok--; saveBuku(); render() }
+function hapusBuku(id){ if(confirm("Hapus buku ini?")){ buku=buku.filter(b=>b.id!==id); saveBuku(); render() } }
+function mulaiEdit(id){ editId=id; render() }
+function simpanEdit(id){ let b=buku.find(x=>x.id===id); b.judul=document.getElementById("eJudul").value; b.penulis=document.getElementById("ePenulis").value; b.kategori=document.getElementById("eKategori").value; b.stok=Number(document.getElementById("eStok").value); saveBuku(); editId=null; alert("Buku berhasil diedit!"); render() }
+function render(){
+  let q=(document.getElementById("search").value||"").toLowerCase();
+  let filtered=buku.filter(b=>(b.judul+" "+b.penulis+" "+b.kategori).toLowerCase().includes(q));
+  document.getElementById("found").textContent="Ditemukan "+filtered.length+" buku";
+  document.getElementById("listBuku").innerHTML = filtered.length? filtered.map(b=>{
+    if(editId===b.id && user.role==="admin") return `<div class="buku"><label>Judul Buku</label><input id="eJudul" value="${b.judul}"><label>Penulis</label><input id="ePenulis" value="${b.penulis}"><label>Kategori</label><input id="eKategori" value="${b.kategori}"><label>Stok</label><input id="eStok" type="number" value="${b.stok}"><div style="display:flex;gap:8px"><button class="btn btn-green" onclick="simpanEdit(${b.id})">Simpan</button><button class="btn btn-gray" onclick="editId=null;render()">Batal</button></div></div>`;
+    return `<div class="buku"><p class="small">Judul Buku</p><b>${b.judul}</b><p class="small" style="margin-top:10px">Penulis</p>${b.penulis}<p class="small" style="margin-top:10px">Kategori</p>${b.kategori}<p style="margin-top:10px">Stok: <b>${b.stok}</b> ${user.role==="admin"?`<button onclick="kurangiStok(${b.id})" style="margin-left:6px">-</button> <button onclick="tambahStok(${b.id})">+</button>`:""}</p>
+    ${user.role!=="admin"?`<button class="btn" ${b.stok<=0?"disabled style='background:#ccc'":""} onclick="pinjam(${b.id})">Pinjam</button>`:`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="background:#eab308" onclick="mulaiEdit(${b.id})">Edit</button><button class="btn" style="background:#ef4444" onclick="hapusBuku(${b.id})">Hapus</button></div>`}</div>`;
+  }).join("") : "<p>Buku tidak ditemukan</p>";
+  document.getElementById("totBuku").textContent=buku.length;
+  document.getElementById("totPinjam").textContent=pinjaman.filter(p=>p.status==="dipinjam").length;
+  let users=JSON.parse(localStorage.getItem("users-icon")||"[]"); document.getElementById("totAnggota").textContent=users.length+1;
+  document.getElementById("riwayat").innerHTML = pinjaman.length? pinjaman.map(p=>`<tr><td>${p.nama}</td><td>${p.judul}</td><td>${p.tgl_pinjam}</td><td>${p.tgl_kembali}</td><td><span class="badge ${p.status==="dipinjam"?"yellow":"green"}">${p.status}</span></td><td>Rp ${denda(p).toLocaleString("id-ID")}</td><td>${p.status==="dipinjam" && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')">Kembalikan</button>`:"-"}</td></tr>`).join("") : `<tr><td colspan="7">Belum ada peminjaman</td></tr>`;
+  document.getElementById("listPinjam").innerHTML = pinjaman.length? pinjaman.map(p=>`<div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #eee"><div><b>${p.judul}</b><p style="color:#666;font-size:13px;margin:2px 0">${p.nama} | ${p.tgl_pinjam} s/d ${p.tgl_kembali} | ${p.status}</p></div>${p.status==="dipinjam" && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')" style="background:#f97316;color:#fff;border:0;padding:6px 10px;border-radius:8px">Kembalikan</button>`:""}</div>`).join("") : "<p style='padding:14px;color:#666'>Belum ada peminjaman</p>";
+}
+updateAuthUI();
+if(user) openApp();
+</script>
+</body>
+</html>
