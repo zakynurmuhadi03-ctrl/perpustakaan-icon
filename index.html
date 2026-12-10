@@ -9,24 +9,25 @@
 </head>
 <body class="bg-slate-100 min-h-screen">
 
-<!-- HEADER -->
-<header class="bg-blue-600 text-white p-4 flex justify-between items-center sticky top-0 z-10">
-  <div>
-    <h1 class="text-xl font-bold">📚 Perpustakaan ICON</h1>
-    <p class="text-xs opacity-80" id="userInfo">Silakan login</p>
-  </div>
-  <div class="flex gap-2">
-    <button id="tambahBtn" onclick="showTambah()" class="hidden bg-white text-blue-600 px-3 py-1.5 rounded-lg font-bold text-sm">+ Tambah</button>
-    <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded-lg font-bold text-sm">Keluar</button>
-  </div>
-</header>
+<!-- HEADER + MENU, DISEMBUNYIKAN DULU SEBELUM LOGIN -->
+<div id="appHeader" class="hidden">
+  <header class="bg-blue-600 text-white p-4 flex justify-between items-center sticky top-0 z-10">
+    <div>
+      <h1 class="text-xl font-bold">📚 Perpustakaan ICON</h1>
+      <p class="text-xs opacity-80" id="userInfo">Silakan login</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="tambahBtn" onclick="showTambah()" class="bg-white text-blue-600 px-3 py-1.5 rounded-lg font-bold text-sm">+ Tambah</button>
+      <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded-lg font-bold text-sm">Keluar</button>
+    </div>
+  </header>
 
-<!-- MENU -->
-<nav class="bg-white shadow flex justify-center gap-1 p-2 sticky top-[68px] z-10">
-  <button onclick="showPage('katalog')" id="menu-katalog" class="px-4 py-2 rounded-lg font-bold bg-blue-600 text-white">📚 Katalog</button>
-  <button onclick="showPage('dashboard')" id="menu-dashboard" class="px-4 py-2 rounded-lg font-bold">📊 Dashboard</button>
-  <button onclick="showPage('pinjam')" id="menu-pinjam" class="px-4 py-2 rounded-lg font-bold">📖 Pinjam</button>
-</nav>
+  <nav class="bg-white shadow flex justify-center gap-1 p-2 sticky top-[68px] z-10">
+    <button onclick="showPage('katalog')" id="menu-katalog" class="px-4 py-2 rounded-lg font-bold bg-blue-600 text-white">📚 Katalog</button>
+    <button onclick="showPage('dashboard')" id="menu-dashboard" class="px-4 py-2 rounded-lg font-bold">📊 Dashboard</button>
+    <button onclick="showPage('pinjam')" id="menu-pinjam" class="px-4 py-2 rounded-lg font-bold">📖 Pinjam</button>
+  </nav>
+</div>
 
 <!-- AUTH -->
 <div id="authPage" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow">
@@ -58,7 +59,6 @@
   </div>
 
   <button id="authBtn" onclick="handleAuth()" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">Login</button>
-
   <button id="forgotBtn" onclick="forgotPass()" class="w-full text-blue-600 text-sm mt-2">Lupa Password?</button>
 
   <p class="text-center text-sm mt-4">
@@ -75,20 +75,12 @@
     <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statStok">0</p><p class="text-xs text-slate-500">Stok Tersedia</p></div>
     <div class="bg-white p-4 rounded-xl shadow text-center"><p class="text-2xl font-bold" id="statPinjam">0</p><p class="text-xs text-slate-500">Dipinjam</p></div>
   </div>
-
   <input id="searchInput" oninput="loadBooks()" placeholder="🔍 Cari judul / penulis..." class="w-full border rounded-lg px-4 py-2.5 mb-4">
-
-  <!-- KATALOG -->
   <div id="page-katalog"><div id="bookList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div></div>
-
-  <!-- DASHBOARD -->
   <div id="page-dashboard" class="hidden bg-white p-5 rounded-xl shadow">
     <h3 class="font-bold text-lg mb-2">📊 Dashboard</h3>
     <p class="text-sm text-slate-600">Total buku: <b id="dashTotal">0</b> | Stok: <b id="dashStok">0</b> | Dipinjam: <b id="dashPinjam">0</b></p>
-    <p class="text-sm mt-2">Gunakan menu Katalog untuk melihat & meminjam buku.</p>
   </div>
-
-  <!-- PINJAM -->
   <div id="page-pinjam" class="hidden bg-white p-5 rounded-xl shadow">
     <h3 class="font-bold text-lg mb-2">📖 Daftar Pinjaman</h3>
     <div id="loanList" class="space-y-2 text-sm"></div>
@@ -109,7 +101,6 @@
 </div>
 
 <script>
-// GANTI DENGAN SUPABASE KAMU
 const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
 const SUPABASE_KEY = "YOUR-ANON-KEY";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -153,7 +144,7 @@ async function handleAuth(){
       msg.textContent = "Berhasil login!";
       showMain();
     } else {
-      const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+      const { error } = await supabaseClient.auth.signUp({ email, password: pass });
       if(error) throw error;
       msg.style.color = "green";
       msg.textContent = "Berhasil daftar! Silakan login.";
@@ -171,9 +162,9 @@ async function forgotPass(){
 
 function showMain(){
   document.getElementById("authPage").classList.add("hidden");
+  document.getElementById("appHeader").classList.remove("hidden");
   document.getElementById("mainPage").classList.remove("hidden");
   document.getElementById("userInfo").textContent = currentUser ? currentUser.email : "";
-  document.getElementById("tambahBtn").classList.remove("hidden");
   loadBooks(); loadLoans();
 }
 
