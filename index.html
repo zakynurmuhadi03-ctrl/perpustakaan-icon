@@ -78,6 +78,14 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <div class="grid" id="listBuku"></div>
 <h2 style="margin-top:30px">Daftar Peminjaman</h2><div id="listPinjam" style="border:1px solid #ddd;border-radius:12px"></div>
 </div>
+  <!-- KHUSUS ADMIN -->
+<div id="kelolaUserBox" class="card hidden">
+  <h3>Daftar Anggota / Karyawan</h3>
+  <table>
+    <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Aksi</th></tr></thead>
+    <tbody id="listUser"></tbody>
+  </table>
+
 </div></div>
 <script>
 let buku = JSON.parse(localStorage.getItem("buku-icon") || "null") || [
