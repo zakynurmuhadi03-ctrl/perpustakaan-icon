@@ -14,6 +14,7 @@ input,select{width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px 
 button{padding:10px 14px;border:none;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer;font-weight:600}
 button.red{background:#ef4444}
 button.green{background:#16a34a}
+button.orange{background:#f59e0b;color:#000}
 table{width:100%;border-collapse:collapse;margin-top:10px}
 th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14px}
 .hidden{display:none!important}
@@ -31,10 +32,9 @@ th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14p
 <header><b>📚 ICON Perpustakaan</b><span id="userInfo"></span></header>
 <div class="wrap">
 
-<!-- LOGIN -->
 <div id="viewLogin" class="card">
 <h2>Login Anggota</h2>
-<p style="color:#94a3b8">Masuk untuk pinjam buku. Akun baru daftar dulu.</p>
+<p style="color:#94a3b8">Masuk untuk pinjam buku.</p>
 <input id="loginEmail" placeholder="Email">
 <input id="loginPass" type="password" placeholder="Password">
 <button onclick="doLogin()" style="width:100%">Login</button>
@@ -43,18 +43,18 @@ th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14p
 <p style="font-size:12px;color:#94a3b8">Demo Admin: admin@icon.com / admin123<br>Demo Pengunjung: user@icon.com / user123</p>
 </div>
 
-<!-- REGISTER -->
 <div id="viewRegister" class="card hidden">
 <h2>Daftar Akun Baru</h2>
 <input id="regNama" placeholder="Nama Lengkap">
 <input id="regEmail" placeholder="Email">
 <input id="regPass" type="password" placeholder="Password">
-<select id="regRole"><option value="Pengunjung">Pengunjung</option><option value="Admin">Admin</option></select>
+<!-- ADMIN DIKUNCI: Yang daftar baru otomatis Pengunjung, tidak bisa pilih Admin -->
+<input type="hidden" id="regRole" value="Pengunjung">
+<p style="font-size:13px;color:#94a3b8">Akun baru otomatis jadi <b>Pengunjung</b>. Admin hanya bisa ditunjuk oleh Admin lama.</p>
 <button onclick="doRegister()" style="width:100%">Daftar</button>
 <p><a href="#" onclick="showLogin()" style="color:#60a5fa">Kembali ke Login</a></p>
 </div>
 
-<!-- APP -->
 <div id="viewApp" class="hidden">
 <div class="nav">
 <button id="btnDash" onclick="setView('dash')" class="active">Dashboard</button>
@@ -69,7 +69,7 @@ th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14p
 <div class="stat"><span>Sedang Dipinjam</span><b id="statPinjam">0</b></div>
 <div class="stat"><span>Total Peminjaman</span><b id="statTotalPinjam">0</b></div>
 </div>
-<div class="card"><h3>Selamat Datang, <span id="welcomeNama"></span> 👋</h3><p style="color:#94a3b8">Data ini sudah tersimpan di Cloud (Firebase), jadi sama di HP / laptop mana pun.</p><p id="cloudStatus" style="color:#4ade80">● Terhubung ke Cloud...</p></div>
+<div class="card"><h3>Selamat Datang, <span id="welcomeNama"></span> 👋</h3><p style="color:#94a3b8">Data sudah di Cloud (Firebase), sama di HP / laptop mana pun.</p><p id="cloudStatus" style="color:#4ade80">● Terhubung ke Cloud...</p></div>
 </div>
 
 <div id="viewKatalog" class="hidden">
@@ -95,6 +95,7 @@ th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14p
 
 <div id="kelolaUserBox" class="card hidden">
 <h3>Daftar Anggota / Karyawan</h3>
+<p style="font-size:13px;color:#94a3b8">Hanya Admin yang bisa ubah role & hapus anggota.</p>
 <table><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="listUser"></tbody></table>
 </div>
 </div>
@@ -104,7 +105,6 @@ th,td{padding:10px;border-bottom:1px solid #334155;text-align:left;font-size:14p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// === FIREBASE - INI KUNCI BIAR DATA SAMA DI SEMUA LAPTOP ===
 const firebaseConfig = {
   apiKey: "AIzaSyCnrkohFMtoJjIdXfj5w7uZZfhtIMKk7zg",
   authDomain: "perpustakaan-icon.firebaseapp.com",
@@ -117,7 +117,6 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const docRef = db.collection("perpustakaan").doc("dataUtama");
 
-// === DATA ===
 let users = [{nama:"Admin Icon",email:"admin@icon.com",pass:"admin123",role:"Admin"},{nama:"User Demo",email:"user@icon.com",pass:"user123",role:"Pengunjung"}];
 let books = [
  {id:1,judul:"Bumi Manusia",penulis:"Pramoedya Ananta Toer",tahun:1980,stok:3},
@@ -128,10 +127,7 @@ let books = [
 let peminjaman = [];
 let user = JSON.parse(localStorage.getItem("sessionUser")||"null");
 
-function saveToCloud(){
-  docRef.set({users,books,peminjaman}).catch(e=>console.log(e));
-}
-// Ambil data dari Cloud, realtime - kalau di laptop lain berubah, di sini langsung berubah
+function saveToCloud(){ docRef.set({users,books,peminjaman}).catch(e=>console.log(e)); }
 docRef.onSnapshot(doc=>{
   if(doc.exists){
     let d=doc.data();
@@ -139,12 +135,9 @@ docRef.onSnapshot(doc=>{
     if(d.books) books=d.books;
     if(d.peminjaman) peminjaman=d.peminjaman;
     render();
-  } else {
-    saveToCloud();
-  }
+  } else { saveToCloud(); }
 },err=>{ document.getElementById("cloudStatus").innerText="⚠ Gagal ke Cloud: "+err.message; });
 
-// === AUTH ===
 function showLogin(){ document.getElementById("viewLogin").classList.remove("hidden"); document.getElementById("viewRegister").classList.add("hidden"); document.getElementById("viewApp").classList.add("hidden"); }
 function showRegister(){ document.getElementById("viewLogin").classList.add("hidden"); document.getElementById("viewRegister").classList.remove("hidden"); }
 function doLogin(){
@@ -158,10 +151,11 @@ function doRegister(){
   let nama=document.getElementById("regNama").value.trim();
   let email=document.getElementById("regEmail").value.trim().toLowerCase();
   let pass=document.getElementById("regPass").value;
-  let role=document.getElementById("regRole").value;
+  // DIKUNCI: Semua pendaftar baru paksa jadi Pengunjung, gak bisa jadi Admin sendiri
+  let role="Pengunjung";
   if(!nama||!email||!pass) return alert("Lengkapi semua!");
   if(users.find(u=>u.email.toLowerCase()===email)) return alert("Email sudah terdaftar!");
-  users.push({nama,email,pass,role}); saveToCloud(); alert("Berhasil daftar, silahkan login!"); showLogin();
+  users.push({nama,email,pass,role}); saveToCloud(); alert("Berhasil daftar sebagai Pengunjung, silahkan login!"); showLogin();
 }
 function doLogout(){ localStorage.removeItem("sessionUser"); user=null; showLogin(); }
 function openApp(){
@@ -174,7 +168,6 @@ function openApp(){
 }
 if(user) openApp();
 
-// === VIEW ===
 function setView(v){
   document.getElementById("viewDash").classList.toggle("hidden",v!=="dash");
   document.getElementById("viewKatalog").classList.toggle("hidden",v!=="katalog");
@@ -182,8 +175,6 @@ function setView(v){
   document.getElementById("btnKatalog").classList.toggle("active",v==="katalog");
   render();
 }
-
-// === BUKU ===
 function tambahBuku(){
   let judul=document.getElementById("judulBuku").value.trim();
   let penulis=document.getElementById("penulisBuku").value.trim();
@@ -206,11 +197,22 @@ function kembalikan(id){
   saveToCloud();
 }
 function hapusUser(email){
+  if(email===user.email) return alert("Tidak bisa hapus diri sendiri!");
   if(!confirm("Yakin hapus "+email+"?")) return;
   users=users.filter(u=>u.email!==email); saveToCloud();
+  // Kalau yang dihapus adalah Admin terakhir, jangan sampai 0 Admin - dicek di render
+}
+function ubahRole(email,roleBaru){
+  if(email===user.email) return alert("Tidak bisa ubah role diri sendiri!");
+  if(roleBaru==="Pengunjung"){
+    let jumlahAdmin=users.filter(u=>u.role==="Admin").length;
+    if(jumlahAdmin<=1) return alert("Tidak bisa! Harus ada minimal 1 Admin.");
+  }
+  let u=users.find(x=>x.email===email); if(!u) return;
+  if(!confirm("Ubah "+u.nama+" jadi "+roleBaru+"?")) return;
+  u.role=roleBaru; saveToCloud();
 }
 
-// === RENDER ===
 function render(){
   if(!user) return;
   let cari=(document.getElementById("cariBuku")?.value||"").toLowerCase();
@@ -222,8 +224,16 @@ function render(){
   document.getElementById("listBuku").innerHTML=books.filter(b=>(b.judul+" "+b.penulis).toLowerCase().includes(cari)).map(b=>`<tr><td><b>${b.judul}</b><br><small>${b.tahun}</small></td><td>${b.penulis}</td><td>${b.stok}</td><td>${b.stok>0?`<button onclick="pinjamBuku(${b.id})">Pinjam</button>`:`<span class="badge">Habis</span>`} ${user.role==="Admin"?`<button class="red" onclick="hapusBuku(${b.id})">Hapus</button>`:""}</td></tr>`).join("")||"<tr><td colspan='4'>Tidak ada buku</td></tr>";
   document.getElementById("listPinjam").innerHTML=peminjaman.map(p=>`<tr><td>${p.judul}</td><td>${p.peminjam}</td><td>${p.status}</td><td>${p.status==="Dipinjam"?`<button class="green" onclick="kembalikan(${p.id})">Kembalikan</button>`:"-"}</td></tr>`).join("")||"<tr><td colspan='4'>Belum ada peminjaman</td></tr>";
   let box=document.getElementById("kelolaUserBox");
-  if(user.role==="Admin"){ box.classList.remove("hidden"); document.getElementById("listUser").innerHTML=users.map(u=>`<tr><td>${u.nama}</td><td>${u.email}</td><td>${u.role}</td><td>${u.email===user.email?"(Kamu)":`<button class="red" onclick="hapusUser('${u.email}')">Hapus</button>`}</td></tr>`).join(""); }
-  else box.classList.add("hidden");
+  if(user.role==="Admin"){
+    box.classList.remove("hidden");
+    document.getElementById("listUser").innerHTML=users.map(u=>{
+      let aksi="";
+      if(u.email===user.email){ aksi="(Kamu)"; }
+      else if(u.role==="Admin"){ aksi=`<button class="orange" onclick="ubahRole('${u.email}','Pengunjung')">Turunkan ke Pengunjung</button> <button class="red" onclick="hapusUser('${u.email}')">Hapus</button>`; }
+      else { aksi=`<button class="green" onclick="ubahRole('${u.email}','Admin')">Jadikan Admin</button> <button class="red" onclick="hapusUser('${u.email}')">Hapus</button>`; }
+      return `<tr><td>${u.nama}</td><td>${u.email}</td><td>${u.role}</td><td>${aksi}</td></tr>`;
+    }).join("");
+  } else box.classList.add("hidden");
 }
 </script>
 </body>
