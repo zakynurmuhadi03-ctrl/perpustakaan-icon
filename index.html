@@ -180,6 +180,39 @@ function render(){
 }
 updateAuthUI();
 if(user) openApp();
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </script>
+  const firebaseConfig = {
+  apiKey: "AIzaSyCnrkohFMtoJjIdXfj5w7uZZfhtIMKk7zg",
+  authDomain: "perpustakaan-icon.firebaseapp.com",
+  projectId: "perpustakaan-icon",
+  storageBucket: "perpustakaan-icon.firebasestorage.app",
+  messagingSenderId: "992237571703",
+  appId: "1:992237571703:web:2adc78dc8763ba92b9c072"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const docRef = db.collection("perpustakaan").doc("dataUtama");
+
+// Ganti fungsi simpan / load kamu jadi ke Firebase
+function saveToCloud(){
+  docRef.set({users: users, books: books, peminjaman: peminjaman}).catch(e=>console.log(e));
+}
+function loadFromCloud(){
+  docRef.onSnapshot(doc=>{
+    if(doc.exists){
+      let d = doc.data();
+      if(d.users) users = d.users;
+      if(d.books) books = d.books;
+      if(d.peminjaman) peminjaman = d.peminjaman;
+      if(typeof render==="function") render();
+      if(typeof renderUser==="function") renderUser();
+    } else {
+      saveToCloud(); // pertama kali, upload data lama
+    }
+  });
+}
+loadFromCloud();
 </body>
 </html>
