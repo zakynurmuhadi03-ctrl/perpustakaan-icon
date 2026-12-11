@@ -179,9 +179,6 @@ function render(){
   document.getElementById("listPinjam").innerHTML = pinjaman.length? pinjaman.map(p=>`<div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #eee"><div><b>${p.judul}</b><p style="color:#666;font-size:13px;margin:2px 0">${p.nama} | ${p.tgl_pinjam} s/d ${p.tgl_kembali} | ${p.status}</p></div>${p.status==="dipinjam" && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')" style="background:#f97316;color:#fff;border:0;padding:6px 10px;border-radius:8px">Kembalikan</button>`:""}</div>`).join("") : "<p style='padding:14px;color:#666'>Belum ada peminjaman</p>";
 }
 updateAuthUI();
-if(user) openApp();
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </script>
 </body>
 </html>
