@@ -31,12 +31,12 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <div id="auth" class="wrap"><div class="card">
 <h1 id="authTitle">Perpustakaan</h1><p class="sub">PT. Icon Comnet Indonesia</p>
 <div id="pesan" class="msg hidden"></div>
-<form onsubmit="return submitAuth(event)">
-<div id="namaBox" class="hidden"><label>Nama Lengkap</label><input id="nama" placeholder="Masukkan nama lengkap"></div>
+<form onsubmit="return submitAuth(event)" autocomplete="off">
+<div id="namaBox" class="hidden"><label>Nama Lengkap</label><input id="nama" placeholder="Masukkan nama lengkap" autocomplete="off"></div>
 <div id="roleBox" class="hidden"><label>Daftar Sebagai</label><select id="role" onchange="toggleKode()"><option value="karyawan">Karyawan</option><option value="admin">Admin</option></select></div>
-<div id="kodeBox" class="hidden"><label>Kode Admin</label><div class="row"><input id="kodeAdmin" type="password" placeholder="Masukkan kode admin"><button type="button" class="eye" onclick="toggle('kodeAdmin',this)">👁️</button></div><p style="font-size:12px;color:#888">Admin baru harus tau kode ICON2026. Tanpa kode, tidak bisa jadi Admin.</p></div>
-<label>Email</label><input id="email" type="email" required placeholder="Masukkan email">
-<label>Password</label><div class="row"><input id="password" type="password" required placeholder="Masukkan password"><button type="button" class="eye" onclick="toggle('password',this)">👁️</button></div>
+<div id="kodeBox" class="hidden"><label>Kode Admin</label><div class="row"><input id="kodeAdmin" type="password" placeholder="Masukkan kode admin" autocomplete="new-password"><button type="button" class="eye" onclick="toggle('kodeAdmin',this)">👁️</button></div><p style="font-size:12px;color:#888">Admin baru harus tau kode ICON2026. Tanpa kode, tidak bisa jadi Admin.</p></div>
+<label>Email</label><input id="email" type="email" required placeholder="Masukkan email" autocomplete="off">
+<label>Password</label><div class="row"><input id="password" type="password" required placeholder="Masukkan password" autocomplete="new-password"><button type="button" class="eye" onclick="toggle('password',this)">👁️</button></div>
 <button class="btn" id="authBtn">Login</button>
 </form>
 <button class="link" id="forgotBtn" onclick="showForgot()">Lupa Password?</button>
@@ -45,9 +45,9 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <div id="forgotPage" class="wrap hidden"><div class="card">
 <h1>Lupa Password</h1><p class="sub">PT. Icon Comnet Indonesia</p>
 <div id="pesan2" class="msg hidden"></div>
-<form onsubmit="return doForgot(event)">
-<label>Email</label><input id="fEmail" type="email" required placeholder="Masukkan email yang terdaftar">
-<label>Password Baru</label><div class="row"><input id="fPass" type="password" required placeholder="Masukkan password baru"><button type="button" class="eye" onclick="toggle('fPass',this)">👁️</button></div>
+<form onsubmit="return doForgot(event)" autocomplete="off">
+<label>Email</label><input id="fEmail" type="email" required placeholder="Masukkan email yang terdaftar" autocomplete="off">
+<label>Password Baru</label><div class="row"><input id="fPass" type="password" required placeholder="Masukkan password baru" autocomplete="new-password"><button type="button" class="eye" onclick="toggle('fPass',this)">👁️</button></div>
 <button class="btn">Ganti Password</button>
 </form><button class="link" onclick="backLogin()">Kembali ke Login</button>
 </div></div>
@@ -77,7 +77,6 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <h2>Daftar Buku</h2><label>Pencarian Buku</label><input id="search" oninput="render()" placeholder="Cari Judul / Penulis / Kategori..."><p id="found" style="color:#666;font-size:14px"></p>
 <div class="grid" id="listBuku"></div>
 <h2 style="margin-top:30px">Daftar Peminjaman</h2><div id="listPinjam" style="border:1px solid #ddd;border-radius:12px"></div>
-<!-- KHUSUS ADMIN -->
 <div id="kelolaUserBox" class="hidden" style="margin-top:30px;border:1px solid #ddd;padding:16px;border-radius:12px">
   <h3>Daftar Anggota / Karyawan</h3>
   <p style="font-size:13px;color:#666">Hanya Admin yang bisa lihat ini. Admin bisa Jadikan Admin / Turunkan / Hapus.</p>
@@ -92,7 +91,6 @@ label{font-size:14px;font-weight:700} input,select{width:100%;border:1px solid #
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// === FIREBASE - BIAR DATA SAMA DI SEMUA LAPTOP / HP ===
 const firebaseConfig = {
   apiKey: "AIzaSyCnrkohFMtoJjIdXfj5w7uZZfhtIMKk7zg",
   authDomain: "perpustakaan-icon.firebaseapp.com",
@@ -118,12 +116,10 @@ let user = JSON.parse(localStorage.getItem("user-icon") || "null");
 let mode="login", view="katalog", editId=null;
 let cloudReady = false;
 
-// Simpan SEMUA data ke Cloud
 function saveToCloud(){
   if(!cloudReady) return;
   docRef.set({buku, pinjaman, users, adminPass}).catch(e=>console.log(e));
 }
-// Ambil data dari Cloud secara realtime - kalau di laptop lain berubah, di sini langsung berubah
 docRef.onSnapshot(doc=>{
   if(doc.exists){
     let d = doc.data();
@@ -132,10 +128,9 @@ docRef.onSnapshot(doc=>{
     if(d.users) users = d.users;
     if(d.adminPass) adminPass = d.adminPass;
     cloudReady = true;
-    if(user) { // refresh info user kalau rolenya diubah admin lain
+    if(user){
       let u = users.find(x=>x.email===user.email);
       if(u) user = u;
-      else if(user.email==="admin@icon.co.id") { /* admin utama tetap */ }
     }
     render();
   } else {
@@ -148,9 +143,16 @@ function saveBuku(){ saveToCloud(); }
 function savePinjam(){ saveToCloud(); }
 function saveUsers(){ saveToCloud(); }
 function showMsg(id,txt){let e=document.getElementById(id); e.textContent=txt; e.classList.remove("hidden")}
+function hideMsg(id){let e=document.getElementById(id); e.textContent=""; e.classList.add("hidden")}
 function toggle(id,btn){let i=document.getElementById(id); i.type=i.type==="password"?"text":"password"; btn.textContent=i.type==="password"?"👁️":"🙈"}
 function toggleKode(){document.getElementById("kodeBox").classList.toggle("hidden", document.getElementById("role").value!=="admin")}
 function switchAuth(){ mode = mode==="login"?"register":"login"; updateAuthUI() }
+function clearAuthForm(){
+  // Kosongkan semua input & pesan - biar pas klik Daftar / Login selalu kosong
+  ["nama","email","password","kodeAdmin"].forEach(id=>{ let el=document.getElementById(id); if(el) el.value=""; });
+  document.getElementById("role").value = "karyawan";
+  hideMsg("pesan");
+}
 function updateAuthUI(){
   document.getElementById("authTitle").textContent = mode==="login"?"Perpustakaan":"Daftar Akun";
   document.getElementById("authBtn").textContent = mode==="login"?"Login":"Daftar";
@@ -160,6 +162,8 @@ function updateAuthUI(){
   document.getElementById("roleBox").classList.toggle("hidden", mode==="login");
   document.getElementById("forgotBtn").classList.toggle("hidden", mode!=="login");
   if(mode==="login") document.getElementById("kodeBox").classList.add("hidden");
+  // PERBAIKAN UTAMA: tiap pindah Login/Daftar, pesan dihapus & form dikosongkan
+  clearAuthForm();
 }
 function submitAuth(e){ e.preventDefault();
   let email=document.getElementById("email").value.trim(), pass=document.getElementById("password").value;
@@ -169,20 +173,22 @@ function submitAuth(e){ e.preventDefault();
     if(ketemu){ user=ketemu; localStorage.setItem("user-icon",JSON.stringify(user)); openApp() } else showMsg("pesan","Email / Password salah!");
   } else {
     let nama=document.getElementById("nama").value.trim(), role=document.getElementById("role").value, kode=document.getElementById("kodeAdmin").value;
-    // KUNCI ADMIN: tanpa kode ICON2026 tidak bisa jadi Admin
     if(role==="admin" && kode!=="ICON2026"){ showMsg("pesan","Kode Admin salah! Hubungi Admin utama."); return false }
     if(users.find(u=>u.email===email)){ showMsg("pesan","Email sudah terdaftar!"); return false }
     users.push({nama,email,password:pass,role}); saveUsers();
-    showMsg("pesan", role==="admin"?"Berhasil daftar sebagai Admin! Silakan login.":"Berhasil daftar sebagai Karyawan! Silakan login."); mode="login"; updateAuthUI();
+    // PERBAIKAN: simpan pesan sukses, pindah ke Login dulu (form ke-reset), baru tampilkan pesan di Login
+    let pesanSukses = role==="admin"?"Berhasil daftar sebagai Admin! Silakan login.":"Berhasil daftar sebagai Karyawan! Silakan login.";
+    mode="login"; updateAuthUI();
+    showMsg("pesan", pesanSukses);
   } return false }
-function showForgot(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.remove("hidden") }
-function backLogin(){ document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden") }
+function showForgot(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.remove("hidden"); hideMsg("pesan2"); document.getElementById("fEmail").value=""; document.getElementById("fPass").value=""; }
+function backLogin(){ document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("auth").classList.remove("hidden"); mode="login"; updateAuthUI(); }
 function doForgot(e){ e.preventDefault();
   let email=document.getElementById("fEmail").value.trim(), np=document.getElementById("fPass").value;
-  if(email.toLowerCase()==="admin@icon.co.id"){ adminPass=np; saveToCloud(); showMsg("pesan","Password Admin berhasil diganti! Silakan login."); backLogin(); return false }
+  if(email.toLowerCase()==="admin@icon.co.id"){ adminPass=np; saveToCloud(); hideMsg("pesan2"); backLogin(); showMsg("pesan","Password Admin berhasil diganti! Silakan login."); return false }
   let idx=users.findIndex(u=>u.email===email);
   if(idx===-1){ showMsg("pesan2","Email tidak ditemukan! Daftar dulu."); return false }
-  users[idx].password=np; saveUsers(); showMsg("pesan","Password berhasil diganti! Silakan login."); backLogin(); return false }
+  users[idx].password=np; saveUsers(); backLogin(); showMsg("pesan","Password berhasil diganti! Silakan login."); return false }
 function openApp(){ document.getElementById("auth").classList.add("hidden"); document.getElementById("forgotPage").classList.add("hidden"); document.getElementById("app").classList.remove("hidden");
   document.getElementById("userInfo").textContent=user.nama+" ("+user.role+")";
   document.getElementById("halo").textContent="Halo, "+user.nama+" ("+user.role+")";
@@ -209,8 +215,6 @@ function kurangiStok(id){ let b=buku.find(x=>x.id===id); if(b.stok>0) b.stok--; 
 function hapusBuku(id){ if(confirm("Hapus buku ini?")){ buku=buku.filter(b=>b.id!==id); saveBuku(); render() } }
 function mulaiEdit(id){ editId=id; render() }
 function simpanEdit(id){ let b=buku.find(x=>x.id===id); b.judul=document.getElementById("eJudul").value; b.penulis=document.getElementById("ePenulis").value; b.kategori=document.getElementById("eKategori").value; b.stok=Number(document.getElementById("eStok").value); saveBuku(); editId=null; alert("Buku berhasil diedit!"); render() }
-
-// === KELOLA ANGGOTA - HANYA ADMIN ===
 function hapusUser(email){
   if(email===user.email) return alert("Tidak bisa hapus diri sendiri!");
   if(email==="admin@icon.co.id") return alert("Tidak bisa hapus Admin utama!");
@@ -220,14 +224,13 @@ function hapusUser(email){
 function ubahRole(email, roleBaru){
   if(email===user.email) return alert("Tidak bisa ubah role diri sendiri!");
   if(roleBaru==="karyawan"){
-    let jmlAdmin = users.filter(u=>u.role==="admin").length + 1; // +1 admin utama
+    let jmlAdmin = users.filter(u=>u.role==="admin").length + 1;
     if(jmlAdmin<=1) return alert("Harus ada minimal 1 Admin!");
   }
   let u=users.find(x=>x.email===email); if(!u) return;
   if(!confirm("Ubah "+u.nama+" jadi "+roleBaru+"?")) return;
   u.role=roleBaru; saveUsers();
 }
-
 function render(){
   if(!document.getElementById("search")) return;
   let q=(document.getElementById("search").value||"").toLowerCase();
@@ -243,7 +246,6 @@ function render(){
   document.getElementById("totAnggota").textContent=users.length+1;
   document.getElementById("riwayat").innerHTML = pinjaman.length? pinjaman.map(p=>`<tr><td>${p.nama}</td><td>${p.judul}</td><td>${p.tgl_pinjam}</td><td>${p.tgl_kembali}</td><td><span class="badge ${p.status==="dipinjam"?"yellow":"green"}">${p.status}</span></td><td>Rp ${denda(p).toLocaleString("id-ID")}</td><td>${p.status==="dipinjam" && user && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')">Kembalikan</button>`:"-"}</td></tr>`).join("") : `<tr><td colspan="7">Belum ada peminjaman</td></tr>`;
   document.getElementById("listPinjam").innerHTML = pinjaman.length? pinjaman.map(p=>`<div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #eee"><div><b>${p.judul}</b><p style="color:#666;font-size:13px;margin:2px 0">${p.nama} | ${p.tgl_pinjam} s/d ${p.tgl_kembali} | ${p.status}</p></div>${p.status==="dipinjam" && user && user.role!=="admin" && p.nama===user.nama?`<button onclick="kembalikan(${p.id},'${p.judul.replace(/'/g,"")}')" style="background:#f97316;color:#fff;border:0;padding:6px 10px;border-radius:8px">Kembalikan</button>`:""}</div>`).join("") : "<p style='padding:14px;color:#666'>Belum ada peminjaman</p>";
-  // Daftar Anggota - hanya Admin
   let box=document.getElementById("kelolaUserBox");
   if(box){
     if(user && user.role==="admin"){
